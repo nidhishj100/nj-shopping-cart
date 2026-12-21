@@ -1,0 +1,54 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NJ Shopping Cart | Content Manager</title>
+  <meta name="robots" content="noindex">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #080d19;
+      color: #fff;
+      font-family: Arial, sans-serif;
+    }
+    .panel {
+      width: min(92%, 520px);
+      padding: 42px 30px;
+      text-align: center;
+      border: 1px solid #263653;
+      border-radius: 22px;
+      background: #111b2d;
+      box-shadow: 0 20px 70px #0008;
+    }
+    .logo {
+      width: 66px;
+      height: 66px;
+      display: grid;
+      place-items: center;
+      margin: 0 auto 20px;
+      border-radius: 18px;
+      background: linear-gradient(135deg,#6c63ff,#00c2a8);
+      font-size: 25px;
+      font-weight: 800;
+    }
+    h1 { margin: 0 0 10px; font-size: 27px; }
+    p { color: #aab8ce; line-height: 1.6; }
+    .status { color: #61e6c2; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <main class="panel">
+    <div class="logo">NJ</div>
+    <h1>NJ Content Studio</h1>
+    <p>Product catalogue, product images, banners and offers — managed from one place.</p>
+    <p class="status">Preparing your secure CMS connection…</p>
+  </main>
+  <script src="https://unpkg.com/decap-cms@^3.0.0/dist/decap-cms.js"></script>
+</body>
+</html>
