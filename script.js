@@ -4,15 +4,15 @@
 /* ---------- Product Data ---------- */
 const products = [
   { id: 1, name: "Dot-grid Notebook", price: 120, category: "Paper", color: "#ffb703", art: "Aa" },
-  { id: 2, name: "Gel Pen Pack", price: 80, category: "Writing", color: "#2ec4b6", art: "Pen" },
-  { id: 3, name: "Desk Lamp", price: 650, category: "Desk", color: "#ff8fa3", art: "Lux" },
-  { id: 4, name: "Sticky Notes", price: 60, category: "Paper", color: "#c3f0ca", art: "Note" },
-  { id: 5, name: "Highlighter Set", price: 150, category: "Writing", color: "#ffd6a5", art: "Hi" },
-  { id: 6, name: "Laptop Stand", price: 899, category: "Desk", color: "#a0c4ff", art: "Up" },
-  { id: 7, name: "Cable Organiser", price: 199, category: "Desk", color: "#bdb2ff", art: "Tidy" },
-  { id: 8, name: "Zip Pencil Case", price: 249, category: "Carry", color: "#ffc6ff", art: "Zip" },
-  { id: 9, name: "Canvas Tote Bag", price: 349, category: "Carry", color: "#fdffb6", art: "Tote" },
-  { id: 10, name: "Weekly Planner", price: 299, category: "Paper", color: "#9bf6ff", art: "7d" }
+  { id: 2, name: "Pen Pack of 10", price: 100, category: "Writing", color: "#2ec4b6", art: "Pen" },
+  { id: 3, name: "Desk Lamp", price: 350, category: "Desk", color: "#ff8fa3", art: "Lux" },
+  { id: 4, name: "Sticky Notes", price: 100, category: "Paper", color: "#c3f0ca", art: "Note" },
+  { id: 5, name: "Highlighter Set", price: 120, category: "Writing", color: "#ffd6a5", art: "Hi" },
+  { id: 6, name: "Laptop Stand", price: 300, category: "Desk", color: "#a0c4ff", art: "Up" },
+  { id: 7, name: "Cable Organiser", price: 150, category: "Desk", color: "#bdb2ff", art: "Tidy" },
+  { id: 8, name: "Zip Pencil Case", price: 199, category: "Carry", color: "#ffc6ff", art: "Zip" },
+  { id: 9, name: "Canvas Tote Bag", price: 199, category: "Carry", color: "#fdffb6", art: "Tote" },
+  { id: 10, name: "Weekly Planner", price: 150, category: "Paper", color: "#9bf6ff", art: "7d" }
 ];
 
 /* ---------- Product Images ---------- */
