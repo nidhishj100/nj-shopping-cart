@@ -1,635 +1,406 @@
-
 "use strict";
 
-/* NJ SHOPPING CART - OWNER COMMAND CENTER */
+// NJ SHOPPING CART OWNER DASHBOARD
 
-const $ = id => document.getElementById(id);
+var root = document.getElementById("root");
+var currentTab = "overview";
+var adminData = null;
 
-let store = {
-  users: [],
-  orders: [],
-  bookings: [],
-  deposits: [],
-  products: []
-};
-
-let searchTerm = "";
-
-const money = value =>
-  "₹" + Number(value || 0).toLocaleString("en-IN");
-
-const esc = value =>
-  String(value ?? "").replace(/[&<>"']/g, c => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  })[c]);
-
-function dateText(value) {
-  if (!value) return "Not available";
-  const d = new Date(value);
-  return Number.isNaN(d.getTime())
-    ? esc(value)
-    : d.toLocaleString("en-IN");
+function escapeHTML(value) {
+  return String(value == null ? "" : value).replace(/[&<>"']/g, function(c) {
+    return {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    }[c];
+  });
 }
 
-async function api(method, route, body) {
-  const response = await fetch(
-    "/api/index?route=" + encodeURIComponent(route),
-    {
-      method,
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
-      cache: "no-store",
-      body: body === undefined ? undefined : JSON.stringify(body)
-    }
-  );
-
-  const raw = await response.text();
-  let result;
-
-  try {
-    result = JSON.parse(raw);
-  } catch {
-    throw new Error("Invalid API response. Check your Vercel deployment.");
-  }
-
-  if (!response.ok) {
-    throw new Error(result.error || "Server error: " + response.status);
-  }
-
-  return result;
+function money(value) {
+  return "₹" + Number(value || 0).toLocaleString("en-IN");
 }
 
-function message(text, type = "error") {
-  const box = $("pageError");
-  if (!box) return;
+function notify(message) {
+  var toast = document.getElementById("toast");
+  toast.textContent = message;
+  toast.classList.add("show");
 
-  box.textContent = text;
-  box.style.color = type === "success" ? "#8de0ae" : "#ff8585";
+  setTimeout(function() {
+    toast.classList.remove("show");
+  }, 2800);
 }
 
+// BACKEND CONNECTION
+function api(method, route, body) {
+  return fetch("/api/index?route=" + encodeURIComponent(route), {
+    method: method,
+    credentials: "same-origin",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: body ? JSON.stringify(body) : undefined
+  }).then(function(response) {
+    return response.text().then(function(text) {
+      var result;
+
+      try {
+        result = JSON.parse(text);
+      } catch (error) {
+        throw new Error("Invalid server response. Check backend deployment.");
+      }
+
+      if (!response.ok) {
+        throw new Error(result.error || "Request failed: " + response.status);
+      }
+
+      return result;
+    });
+  });
+}
+
+// LOGIN PAGE
 function showLogin() {
-  $("loginCard").style.display = "block";
-  $("dashboard").style.display = "none";
+  root.innerHTML =
+    '<section class="login-wrap">' +
+      '<div class="login-icon">♛</div>' +
+      '<div class="eyebrow">PRIVATE ACCESS</div>' +
+      '<h1>Welcome, Owner.</h1>' +
+      '<p class="muted">Your store. Your control. Your command center.</p>' +
+
+      '<form id="loginForm">' +
+        '<div class="field">' +
+          '<label>ADMIN USERNAME</label>' +
+          '<input name="username" placeholder="Enter your username" required autocomplete="username">' +
+        '</div>' +
+
+        '<div class="field">' +
+          '<label>ADMIN PASSWORD</label>' +
+          '<input name="password" type="password" placeholder="Enter your password" required autocomplete="current-password">' +
+        '</div>' +
+
+        '<button class="primary" id="loginButton" type="submit">ENTER COMMAND CENTER →</button>' +
+        '<div class="error" id="loginError"></div>' +
+      '</form>' +
+
+      '<p class="muted" style="font-size:11px;margin-top:25px">NJ SHOPPING CART · SECURE OWNER ACCESS</p>' +
+    '</section>';
+
+  document.getElementById("loginForm").onsubmit = async function(event) {
+    event.preventDefault();
+
+    var button = document.getElementById("loginButton");
+    var error = document.getElementById("loginError");
+    var form = new FormData(event.target);
+
+    button.disabled = true;
+    button.textContent = "VERIFYING ACCESS...";
+    error.textContent = "";
+
+    try {
+      await api("POST", "admin/login", {
+        username: form.get("username"),
+        password: form.get("password")
+      });
+
+      notify("Welcome back, Owner!");
+      await loadDashboard();
+
+    } catch (e) {
+      error.textContent = e.message;
+      button.disabled = false;
+      button.textContent = "ENTER COMMAND CENTER →";
+    }
+  };
 }
 
-function showDashboard() {
-  $("loginCard").style.display = "none";
-  $("dashboard").style.display = "block";
-}
+// TABLE GENERATOR
+function makeTable(headers, rows) {
+  var html = "<table><thead><tr>";
 
-/* ADDITIONAL DASHBOARD STYLING */
+  headers.forEach(function(header) {
+    html += "<th>" + header + "</th>";
+  });
 
-(function installStyles() {
-  const style = document.createElement("style");
+  html += "</tr></thead><tbody>";
 
-  style.textContent = `
-    .admin-section { margin-top:25px; }
-    .admin-section h2 { color:#f5c451; }
-    .admin-section .sub { color:#929bad; }
-
-    .admin-table-wrap {
-      overflow-x:auto;
-      margin-top:18px;
-      border:1px solid #ffffff18;
-      border-radius:13px;
-    }
-
-    .admin-table {
-      width:100%;
-      min-width:720px;
-      border-collapse:collapse;
-      font-size:12px;
-      text-align:left;
-    }
-
-    .admin-table th {
-      color:#f5c451;
-      background:#1c2231;
-      padding:15px;
-      white-space:nowrap;
-    }
-
-    .admin-table td {
-      padding:14px;
-      border-top:1px solid #ffffff12;
-      color:#dce1e9;
-      vertical-align:top;
-    }
-
-    .admin-table tr:hover td { background:#ffffff08; }
-
-    .admin-search {
-      width:100%;
-      padding:14px;
-      background:#080b13;
-      color:white;
-      border:1px solid #ffffff25;
-      border-radius:10px;
-      margin:12px 0;
-    }
-
-    .customer-profile {
-      padding:20px;
-      border:1px solid #ffffff20;
-      border-radius:15px;
-      background:#0d111c;
-      margin:14px 0;
-    }
-
-    .customer-profile h3 { margin:0 0 8px; }
-
-    .customer-grid {
-      display:grid;
-      grid-template-columns:repeat(auto-fit,minmax(145px,1fr));
-      gap:12px;
-      margin-top:18px;
-    }
-
-    .customer-field {
-      padding:13px;
-      border-radius:10px;
-      background:#171d2b;
-      overflow-wrap:anywhere;
-    }
-
-    .customer-field small {
-      display:block;
-      color:#929bad;
-      font-size:10px;
-      margin-bottom:8px;
-    }
-
-    .customer-field strong {
-      color:#f5c451;
-      font-size:13px;
-    }
-
-    .admin-status {
-      display:inline-block;
-      padding:5px 9px;
-      border-radius:20px;
-      background:#f5c45118;
-      color:#f5c451;
-      font-size:10px;
-      text-transform:uppercase;
-    }
-
-    .admin-details {
-      margin-top:15px;
-      border-top:1px solid #ffffff18;
-      padding-top:12px;
-    }
-
-    .admin-details summary {
-      cursor:pointer;
-      color:#f5c451;
-      font-size:12px;
-      font-weight:bold;
-    }
-
-    .admin-empty { color:#929bad; padding:15px; }
-
-    .admin-refresh {
-      background:#f5c451;
-      color:#15120a;
-      padding:11px 17px;
-      margin:8px 0;
-    }
-  `;
-
-  document.head.appendChild(style);
-})();
-
-/* SUMMARY */
-
-function renderSummary() {
-  const paidRevenue = store.orders.reduce((sum, order) => {
-    return order.status === "paid"
-      ? sum + Number(order.total || 0)
-      : sum;
-  }, 0);
-
-  $("revenue").textContent = money(paidRevenue);
-  $("orders").textContent = store.orders.length;
-  $("bookings").textContent = store.bookings.length;
-  $("customers").textContent = store.users.length;
-  $("products").textContent = store.products.length;
-  $("deposits").textContent = store.deposits.length;
-  $("upi").textContent = esc(window.storeUPI || "Not configured");
-}
-
-/* TABLE BUILDER */
-
-function table(headers, rows) {
   if (!rows.length) {
-    return '<p class="admin-empty">No records available.</p>';
+    html += '<tr><td colspan="' + headers.length + '">No records available.</td></tr>';
   }
 
-  return `
-    <div class="admin-table-wrap">
-      <table class="admin-table">
-        <thead><tr>
-          ${headers.map(h => `<th>${esc(h)}</th>`).join("")}
-        </tr></thead>
-        <tbody>
-          ${rows.map(row => `
-            <tr>${row.map(cell => `<td>${cell}</td>`).join("")}</tr>
-          `).join("")}
-        </tbody>
-      </table>
-    </div>
-  `;
-}
-
-/* CUSTOMER MANAGEMENT */
-
-function renderCustomers() {
-  const root = $("customerContent");
-  if (!root) return;
-
-  const filtered = store.users.filter(user => {
-    const search = searchTerm.toLowerCase();
-
-    return [
-      user.id,
-      user.name,
-      user.phone
-    ].some(value => String(value || "").toLowerCase().includes(search));
-  });
-
-  if (!filtered.length) {
-    root.innerHTML = '<p class="admin-empty">No customers found.</p>';
-    return;
-  }
-
-  root.innerHTML = filtered.map(user => {
-    const orders = store.orders.filter(
-      order => order.user_id === user.id
-    );
-
-    const paid = orders.filter(order => order.status === "paid");
-
-    const spent = paid.reduce(
-      (sum, order) => sum + Number(order.total || 0),
-      0
-    );
-
-    const bookings = store.bookings.filter(
-      item => item.user_id === user.id
-    );
-
-    const deposits = store.deposits.filter(
-      item => item.user_id === user.id
-    );
-
-    const orderRows = orders.map(order => [
-      esc(order.id),
-      money(order.total),
-      esc(order.method || "—"),
-      esc(order.utr || "—"),
-      `<span class="admin-status">${esc(order.status)}</span>`,
-      dateText(order.created)
-    ]);
-
-    const bookingRows = bookings.map(item => [
-      esc(item.id),
-      esc(item.name || user.name),
-      esc(item.service),
-      esc(item.date),
-      esc(item.slot),
-      esc(item.notes || "—"),
-      `<span class="admin-status">${esc(item.status)}</span>`
-    ]);
-
-    const depositRows = deposits.map(item => [
-      esc(item.id),
-      money(item.amount),
-      esc(item.utr || "—"),
-      `<span class="admin-status">${esc(item.status)}</span>`,
-      dateText(item.created)
-    ]);
-
-    return `
-      <article class="customer-profile">
-        <h3>${esc(user.name || "Unnamed customer")}</h3>
-        <span class="admin-status">${esc(user.id)}</span>
-
-        <div class="customer-grid">
-          <div class="customer-field">
-            <small>PHONE NUMBER</small>
-            <strong>${esc(user.phone || "Not available")}</strong>
-          </div>
-
-          <div class="customer-field">
-            <small>WALLET BALANCE</small>
-            <strong>${money(user.wallet)}</strong>
-          </div>
-
-          <div class="customer-field">
-            <small>TOTAL ORDERS</small>
-            <strong>${orders.length}</strong>
-          </div>
-
-          <div class="customer-field">
-            <small>PAID PURCHASES</small>
-            <strong>${money(spent)}</strong>
-          </div>
-
-          <div class="customer-field">
-            <small>BOOKINGS</small>
-            <strong>${bookings.length}</strong>
-          </div>
-
-          <div class="customer-field">
-            <small>DEPOSIT REQUESTS</small>
-            <strong>${deposits.length}</strong>
-          </div>
-
-          <div class="customer-field">
-            <small>REGISTERED DATE</small>
-            <strong>${dateText(user.created)}</strong>
-          </div>
-        </div>
-
-        <details class="admin-details">
-          <summary>ORDER HISTORY (${orders.length})</summary>
-          ${table(
-            ["Order ID", "Total", "Payment", "UTR", "Status", "Date"],
-            orderRows
-          )}
-        </details>
-
-        <details class="admin-details">
-          <summary>BOOKING HISTORY (${bookings.length})</summary>
-          ${table(
-            ["Booking ID", "Name", "Service", "Date", "Slot", "Notes", "Status"],
-            bookingRows
-          )}
-        </details>
-
-        <details class="admin-details">
-          <summary>DEPOSIT HISTORY (${deposits.length})</summary>
-          ${table(
-            ["Deposit ID", "Amount", "UTR", "Status", "Date"],
-            depositRows
-          )}
-        </details>
-      </article>
-    `;
-  }).join("");
-}
-
-/* ALL ORDERS */
-
-function renderOrders() {
-  const rows = store.orders.map(order => {
-    const customer = store.users.find(
-      user => user.id === order.user_id
-    );
-
-    return [
-      esc(order.id),
-      esc(customer?.name || order.user_id),
-      esc(customer?.phone || "—"),
-      money(order.total),
-      esc(order.method || "—"),
-      esc(order.utr || "—"),
-      `<span class="admin-status">${esc(order.status)}</span>`,
-      dateText(order.created)
-    ];
-  });
-
-  $("allOrders").innerHTML = table(
-    ["Order ID", "Customer", "Phone", "Amount", "Payment", "UTR", "Status", "Date"],
-    rows
-  );
-}
-
-/* ALL BOOKINGS */
-
-function renderBookings() {
-  const rows = store.bookings.map(item => {
-    const customer = store.users.find(
-      user => user.id === item.user_id
-    );
-
-    return [
-      esc(item.id),
-      esc(customer?.name || item.name || "—"),
-      esc(customer?.phone || "—"),
-      esc(item.service),
-      esc(item.date),
-      esc(item.slot),
-      esc(item.notes || "—"),
-      `<span class="admin-status">${esc(item.status)}</span>`
-    ];
-  });
-
-  $("allBookings").innerHTML = table(
-    ["Booking ID", "Customer", "Phone", "Service", "Date", "Slot", "Notes", "Status"],
-    rows
-  );
-}
-
-/* ALL DEPOSITS */
-
-function renderDeposits() {
-  const rows = store.deposits.map(item => {
-    const customer = store.users.find(
-      user => user.id === item.user_id
-    );
-
-    return [
-      esc(item.id),
-      esc(customer?.name || item.user_id),
-      esc(customer?.phone || "—"),
-      money(item.amount),
-      esc(item.utr || "—"),
-      `<span class="admin-status">${esc(item.status)}</span>`,
-      dateText(item.created)
-    ];
-  });
-
-  $("allDeposits").innerHTML = table(
-    ["Deposit ID", "Customer", "Phone", "Amount", "UTR", "Status", "Date"],
-    rows
-  );
-}
-
-/* PRODUCTS */
-
-function renderProducts() {
-  const rows = store.products.map(product => [
-    esc(product.id),
-    esc(product.name),
-    money(product.price),
-    esc(product.category),
-    esc(product.color)
-  ]);
-
-  $("allProducts").innerHTML = table(
-    ["Product ID", "Product", "Price", "Category", "Color"],
-    rows
-  );
-}
-
-/* CREATE DASHBOARD SECTIONS */
-
-function createSections() {
-  let root = $("managementSections");
-
-  if (!root) {
-    root = document.createElement("div");
-    root.id = "managementSections";
-    $("dashboard").appendChild(root);
-  }
-
-  root.innerHTML = `
-    <section class="panel admin-section">
-      <h2>Customer Management</h2>
-      <p class="sub">Complete customer profiles and individual activity.</p>
-      <input id="customerSearch" class="admin-search"
-        placeholder="Search name, phone number or customer ID...">
-      <div id="customerContent"></div>
-    </section>
-
-    <section class="panel admin-section">
-      <h2>All Orders</h2>
-      <div id="allOrders"></div>
-    </section>
-
-    <section class="panel admin-section">
-      <h2>All Bookings</h2>
-      <div id="allBookings"></div>
-    </section>
-
-    <section class="panel admin-section">
-      <h2>All Deposits</h2>
-      <div id="allDeposits"></div>
-    </section>
-
-    <section class="panel admin-section">
-      <h2>Product Inventory</h2>
-      <div id="allProducts"></div>
-    </section>
-
-    <section class="panel admin-section">
-      <button class="admin-refresh" id="refreshData">REFRESH STORE DATA ↻</button>
-    </section>
-  `;
-
-  $("customerSearch").addEventListener("input", event => {
-    searchTerm = event.target.value;
-    renderCustomers();
-  });
-
-  $("refreshData").addEventListener("click", loadOwnerDashboard);
-}
-
-/* LOAD OWNER DATA */
-
-async function loadOwnerDashboard() {
-  showDashboard();
-  message("Loading store records...");
-
-  try {
-    const data = await api("GET", "admin/all");
-
-    store.users = Array.isArray(data.users) ? data.users : [];
-    store.orders = Array.isArray(data.orders) ? data.orders : [];
-    store.bookings = Array.isArray(data.bookings) ? data.bookings : [];
-    store.deposits = Array.isArray(data.deposits) ? data.deposits : [];
-    store.products = Array.isArray(data.products) ? data.products : [];
-
-    window.storeUPI = data.upi;
-
-    renderSummary();
-    createSections();
-
-    renderCustomers();
-    renderOrders();
-    renderBookings();
-    renderDeposits();
-    renderProducts();
-
-    message("All available store records loaded successfully.", "success");
-
-  } catch (error) {
-    // IMPORTANT: Do not return to the login form here.
-    // Preserve the owner screen and show the actual API error.
-    showDashboard();
-    message(
-      "Owner login/session is active, but store data could not load: " +
-      error.message
-    );
-  }
-}
-
-/* LOGIN */
-
-$("ownerLoginForm").addEventListener("submit", async event => {
-  event.preventDefault();
-
-  const button = $("loginButton");
-  button.disabled = true;
-  button.textContent = "VERIFYING...";
-
-  $("loginError").textContent = "";
-
-  try {
-    await api("POST", "admin/login", {
-      username: $("username").value.trim(),
-      password: $("password").value
+  rows.forEach(function(row) {
+    html += "<tr>";
+
+    row.forEach(function(cell) {
+      html += "<td>" + cell + "</td>";
     });
 
-    $("password").value = "";
+    html += "</tr>";
+  });
 
-    // Do not clear the form and ask again if dashboard data fails.
-    await loadOwnerDashboard();
+  return html + "</tbody></table>";
+}
 
-  } catch (error) {
-    $("loginError").textContent = error.message;
-  } finally {
-    button.disabled = false;
-    button.textContent = "SECURE LOGIN →";
-  }
-});
+function statusTag(status) {
+  return '<span class="tag">' + escapeHTML(status) + '</span>';
+}
 
-/* LOGOUT */
+function actionButtons(type, item) {
+  if (item.status !== "pending") return "";
 
-$("logoutButton").addEventListener("click", async () => {
-  const button = $("logoutButton");
-  button.disabled = true;
+  return '<button class="sm" data-action="' +
+    escapeHTML(type) + "|" + escapeHTML(item.id) + '|1">Confirm</button>' +
+    '<button class="sm reject" data-action="' +
+    escapeHTML(type) + "|" + escapeHTML(item.id) + '|0">Reject</button>';
+}
+
+// BUILD DASHBOARD
+function buildSections(data) {
+  var orders = data.orders || [];
+  var bookings = data.bookings || [];
+  var deposits = data.deposits || [];
+  var users = data.users || [];
+  var products = data.products || [];
+
+  var revenue = orders.reduce(function(total, order) {
+    return order.status === "paid" ?
+      total + Number(order.total || 0) : total;
+  }, 0);
+
+  var sections = {};
+
+  sections.overview =
+    '<h2>Store Overview</h2>' +
+    '<p class="muted">A live snapshot of your shopping cart.</p>' +
+
+    '<div class="stats">' +
+      '<div class="stat"><span>Verified Revenue</span><strong>' + money(revenue) + '</strong></div>' +
+      '<div class="stat"><span>Total Orders</span><strong>' + orders.length + '</strong></div>' +
+      '<div class="stat"><span>Bookings</span><strong>' + bookings.length + '</strong></div>' +
+      '<div class="stat"><span>Customers</span><strong>' + users.length + '</strong></div>' +
+    '</div>' +
+
+    '<h3>Pending Actions</h3>' +
+    '<p class="muted">' +
+      orders.filter(function(o) { return o.status === "pending" && o.utr; }).length +
+      ' orders awaiting verification · ' +
+      deposits.filter(function(o) { return o.status === "pending"; }).length +
+      ' deposits awaiting verification · ' +
+      bookings.filter(function(o) { return o.status === "pending"; }).length +
+      ' bookings awaiting review.' +
+    '</p>';
+
+  sections.orders = makeTable(
+    ["Order ID", "Customer", "Amount", "UTR / Method", "Status", "Actions"],
+    orders.map(function(o) {
+      return [
+        escapeHTML(o.id),
+        escapeHTML(o.user_id),
+        money(o.total),
+        escapeHTML(o.utr || o.method),
+        statusTag(o.status),
+        actionButtons("orders", o)
+      ];
+    })
+  );
+
+  sections.bookings = makeTable(
+    ["Booking ID", "Customer", "Service", "Date", "Notes", "Status", "Actions"],
+    bookings.map(function(o) {
+      return [
+        escapeHTML(o.id),
+        escapeHTML(o.user_id),
+        escapeHTML(o.service),
+        escapeHTML((o.date || "") + " " + (o.slot || "")),
+        escapeHTML(o.notes),
+        statusTag(o.status),
+        actionButtons("bookings", o)
+      ];
+    })
+  );
+
+  sections.deposits = makeTable(
+    ["Deposit ID", "Customer", "Amount", "UTR", "Status", "Actions"],
+    deposits.map(function(o) {
+      return [
+        escapeHTML(o.id),
+        escapeHTML(o.user_id),
+        money(o.amount),
+        escapeHTML(o.utr),
+        statusTag(o.status),
+        actionButtons("deposits", o)
+      ];
+    })
+  );
+
+  sections.customers = makeTable(
+    ["Customer ID", "Name", "Phone", "Wallet Balance"],
+    users.map(function(u) {
+      return [
+        escapeHTML(u.id),
+        escapeHTML(u.name),
+        escapeHTML(u.phone),
+        money(u.wallet)
+      ];
+    })
+  );
+
+  sections.products =
+    '<h2>Product Management</h2>' +
+    '<p class="muted">Add a new product to your store.</p>' +
+
+    '<form id="productForm" class="product-form">' +
+      '<input name="name" placeholder="Product name" required>' +
+      '<input name="price" type="number" min="1" placeholder="Price in ₹" required>' +
+      '<input name="category" placeholder="Category" required>' +
+      '<input name="art" maxlength="8" placeholder="Short label">' +
+      '<input name="color" type="color" value="#ffb703">' +
+      '<button class="primary" type="submit">+ ADD PRODUCT</button>' +
+    '</form>' +
+
+    makeTable(
+      ["Product", "Category", "Price"],
+      products.map(function(p) {
+        return [
+          escapeHTML(p.name),
+          escapeHTML(p.category),
+          money(p.price)
+        ];
+      })
+    );
+
+  sections.payments =
+    '<h2>Payment Centre</h2>' +
+    '<p class="muted">Your configured receiving UPI ID.</p>' +
+    '<div class="stat"><span>UPI ID</span><strong style="font-size:19px">' +
+    escapeHTML(data.upi || "Not configured") +
+    '</strong></div>' +
+    '<p class="muted">Always verify the actual transaction in your UPI application before confirming an order or deposit.</p>';
+
+  return sections;
+}
+
+// RENDER DASHBOARD
+async function loadDashboard() {
+  root.innerHTML = '<p class="muted">Loading your command center...</p>';
 
   try {
-    await api("POST", "auth/logout", {});
-    showLogin();
-    $("loginError").textContent = "Successfully logged out.";
-    message("");
-  } catch (error) {
-    message("Logout error: " + error.message);
-  } finally {
-    button.disabled = false;
-  }
-});
+    adminData = await api("GET", "admin/all");
 
-/* INITIAL SESSION CHECK */
+    var sections = buildSections(adminData);
 
-(async function start() {
-  try {
-    const result = await api("GET", "me");
+    var tabs = [
+      "overview",
+      "orders",
+      "bookings",
+      "deposits",
+      "customers",
+      "products",
+      "payments"
+    ];
 
-    if (result.admin === true) {
-      await loadOwnerDashboard();
-    } else {
-      showLogin();
+    var html =
+      '<div class="panel-head">' +
+        '<div><div class="eyebrow">NJ SHOPPING CART</div>' +
+        '<h1>Owner Command Center</h1>' +
+        '<p class="muted">Manage your store from one place.</p></div>' +
+        '<span class="pill">● OWNER ACCESS ACTIVE</span>' +
+      '</div>' +
+
+      '<nav class="nav">';
+
+    tabs.forEach(function(tab) {
+      html += '<button data-tab="' + tab + '" class="' +
+        (currentTab === tab ? "active" : "") + '">' +
+        tab.charAt(0).toUpperCase() + tab.slice(1) +
+        '</button>';
+    });
+
+    html += '<button id="logoutButton" class="logout">Logout ↗</button>';
+    html += '</nav>';
+
+    html += '<section class="content">' +
+      (sections[currentTab] || sections.overview) +
+      '</section>';
+
+    root.innerHTML = html;
+
+    root.querySelectorAll("[data-tab]").forEach(function(button) {
+      button.onclick = function() {
+        currentTab = button.dataset.tab;
+        loadDashboard();
+      };
+    });
+
+    document.getElementById("logoutButton").onclick = async function() {
+      try {
+        await api("POST", "auth/logout", {});
+        currentTab = "overview";
+        notify("You have logged out.");
+        showLogin();
+      } catch (e) {
+        notify(e.message);
+      }
+    };
+
+    var productForm = document.getElementById("productForm");
+
+    if (productForm) {
+      productForm.onsubmit = async function(event) {
+        event.preventDefault();
+
+        var form = new FormData(event.target);
+        var product = Object.fromEntries(form);
+        product.price = Number(product.price);
+
+        try {
+          await api("POST", "admin/product", product);
+          notify("Product added successfully!");
+          await loadDashboard();
+        } catch (e) {
+          notify(e.message);
+        }
+      };
     }
+
+    root.querySelectorAll("[data-action]").forEach(function(button) {
+      button.onclick = async function() {
+        var parts = button.dataset.action.split("|");
+
+        try {
+          await api("POST", "admin/confirm", {
+            type: parts[0],
+            id: parts[1],
+            ok: parts[2] === "1"
+          });
+
+          notify("Record updated.");
+          await loadDashboard();
+
+        } catch (e) {
+          notify(e.message);
+        }
+      };
+    });
+
   } catch (error) {
-    console.error("Session check:", error);
-    showLogin();
+    root.innerHTML =
+      '<div class="content"><h2>Dashboard error</h2>' +
+      '<p class="muted">' + escapeHTML(error.message) + '</p>' +
+      '<button class="primary" id="retryButton">TRY AGAIN</button></div>';
+
+    document.getElementById("retryButton").onclick = loadDashboard;
   }
-})();
+}
+
+// INITIALIZE
+showLogin();
+
+api("GET", "me").then(function(result) {
+  if (result.admin === true) {
+    loadDashboard();
+  }
+}).catch(function(error) {
+  console.error("Session check:", error);
+});
