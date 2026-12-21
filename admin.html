@@ -1,238 +1,282 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex,nofollow">
-<title>Owner Command Center | NJ Shopping Cart</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Owner Command Center | NJ Shopping Cart</title>
 
-<style>
-*{box-sizing:border-box}
-body{
-  margin:0;
-  font-family:Inter,Arial,sans-serif;
-  background:#090d16;
-  color:#f5f5f5;
-}
-.top{
-  height:72px;
-  padding:0 6%;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  background:#111827;
-  border-bottom:1px solid #273247;
-}
-.logo{
-  color:#ffbd36;
-  text-decoration:none;
-  font-size:23px;
-  font-weight:900;
-}
-.logo span{color:white}
-.top small{color:#aab4c6}
-#root{max-width:1250px;margin:auto;padding:35px 22px}
-.login-wrap{
-  max-width:440px;
-  margin:55px auto;
-  padding:38px;
-  border:1px solid #344155;
-  border-radius:22px;
-  background:linear-gradient(145deg,#182235,#101725);
-  box-shadow:0 25px 70px #0008;
-}
-.login-icon{
-  width:65px;height:65px;
-  display:grid;place-items:center;
-  border-radius:18px;
-  background:#ffbd36;
-  color:#111827;
-  font-size:30px;
-  margin-bottom:24px;
-}
-.eyebrow{
-  color:#ffbd36;
-  font-size:12px;
-  font-weight:800;
-  letter-spacing:3px;
-}
-h1{font-size:30px;margin:12px 0}
-.muted{color:#9ba8ba;line-height:1.6}
-.field{margin:20px 0}
-.field label{
-  display:block;
-  margin-bottom:9px;
-  color:#cbd5e1;
-  font-size:13px;
-}
-input,select{
-  width:100%;
-  padding:14px;
-  background:#0c1422;
-  color:white;
-  border:1px solid #36465e;
-  border-radius:11px;
-  outline:none;
-  font-size:14px;
-}
-input:focus{border-color:#ffbd36}
-.primary{
-  border:0;
-  background:#ffbd36;
-  color:#151515;
-  font-weight:900;
-  padding:15px;
-  width:100%;
-  border-radius:11px;
-  cursor:pointer;
-}
-.primary:hover{background:#ffd16c}
-button:disabled{opacity:.6;cursor:wait}
-.error{color:#ff8181;font-size:13px;margin-top:14px}
-.panel-head{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:15px;
-  flex-wrap:wrap;
-  margin-bottom:25px;
-}
-.panel-head h1{font-size:27px}
-.pill{
-  display:inline-block;
-  padding:8px 13px;
-  background:#173a30;
-  color:#70e6b4;
-  border-radius:30px;
-  font-size:12px;
-}
-.stats{
-  display:grid;
-  grid-template-columns:repeat(4,1fr);
-  gap:16px;
-  margin:25px 0;
-}
-.stat{
-  padding:22px;
-  background:#141e2e;
-  border:1px solid #29374b;
-  border-radius:17px;
-}
-.stat span{color:#9ba8ba;font-size:13px}
-.stat strong{
-  display:block;
-  margin-top:13px;
-  font-size:26px;
-  color:#ffbd36;
-}
-.nav{
-  display:flex;
-  flex-wrap:wrap;
-  gap:9px;
-  margin:25px 0;
-}
-.nav button,.secondary{
-  padding:11px 16px;
-  border:1px solid #344155;
-  background:#141e2e;
-  color:#dce5f2;
-  border-radius:10px;
-  cursor:pointer;
-}
-.nav button.active{
-  background:#ffbd36;
-  color:#151515;
-  border-color:#ffbd36;
-  font-weight:800;
-}
-.content{
-  padding:25px;
-  background:#141e2e;
-  border:1px solid #29374b;
-  border-radius:17px;
-  overflow-x:auto;
-}
-.content h2{margin-top:0}
-table{
-  width:100%;
-  border-collapse:collapse;
-  min-width:600px;
-}
-th,td{
-  text-align:left;
-  padding:14px 12px;
-  border-bottom:1px solid #2c394c;
-  font-size:13px;
-}
-th{color:#ffbd36}
-td{color:#dce5f2}
-.tag{
-  padding:6px 9px;
-  border-radius:20px;
-  background:#26354a;
-  font-size:11px;
-}
-.sm{
-  padding:8px 11px;
-  background:#ffbd36;
-  border:0;
-  border-radius:7px;
-  cursor:pointer;
-  font-weight:bold;
-  margin:2px;
-}
-.sm.reject{background:#9f333b;color:white}
-.product-form{
-  display:grid;
-  grid-template-columns:repeat(2,1fr);
-  gap:12px;
-  margin-bottom:25px;
-}
-.product-form button{grid-column:1/-1}
-.logout{background:#612e37!important;color:white!important}
-#toast{
-  position:fixed;
-  bottom:25px;
-  right:25px;
-  background:#ffbd36;
-  color:#111;
-  padding:14px 20px;
-  border-radius:10px;
-  font-weight:bold;
-  display:none;
-  z-index:10;
-}
-#toast.show{display:block}
-@media(max-width:750px){
-  .stats{grid-template-columns:repeat(2,1fr)}
-  .login-wrap{margin:20px auto;padding:25px}
-  #root{padding:22px 14px}
-  .content{padding:17px}
-}
-@media(max-width:420px){
-  .stats{grid-template-columns:1fr 1fr;gap:9px}
-  .stat{padding:15px}
-  .stat strong{font-size:20px}
-  .product-form{grid-template-columns:1fr}
-}
-</style>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, Arial, sans-serif;
+      color: #f8fafc;
+      background:
+        radial-gradient(circle at 15% 10%, #292044 0, transparent 35%),
+        radial-gradient(circle at 90% 85%, #25200e 0, transparent 35%),
+        #080b13;
+    }
+
+    header {
+      height: 76px;
+      padding: 0 7%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #ffffff18;
+      background: #0b0e18d9;
+    }
+
+    .brand {
+      color: white;
+      font-size: 21px;
+      font-weight: 900;
+      text-decoration: none;
+    }
+
+    .brand span { color: #f5c451; }
+
+    .header-label {
+      color: #d7bd7a;
+      font-size: 11px;
+      letter-spacing: 2px;
+      font-weight: bold;
+    }
+
+    main {
+      width: min(1100px, 92%);
+      margin: 55px auto;
+    }
+
+    .eyebrow {
+      color: #f5c451;
+      letter-spacing: 4px;
+      font-size: 11px;
+      font-weight: bold;
+    }
+
+    h1 {
+      font-size: clamp(30px, 5vw, 48px);
+      margin: 12px 0;
+      letter-spacing: -1.5px;
+    }
+
+    .sub {
+      color: #9ca3af;
+      line-height: 1.7;
+    }
+
+    .login-card {
+      width: min(440px, 100%);
+      margin: 45px auto;
+      padding: 34px;
+      border: 1px solid #ffffff1c;
+      border-radius: 22px;
+      background: linear-gradient(145deg, #191d2b, #10131d);
+      box-shadow: 0 25px 90px #0008;
+    }
+
+    .lock {
+      width: 58px;
+      height: 58px;
+      display: grid;
+      place-items: center;
+      font-size: 25px;
+      border-radius: 18px;
+      color: #f5c451;
+      background: #f5c45118;
+      border: 1px solid #f5c45140;
+    }
+
+    h2 { margin: 20px 0 8px; }
+
+    label {
+      display: block;
+      color: #cbd5e1;
+      font-size: 13px;
+      margin: 19px 0 8px;
+    }
+
+    input {
+      width: 100%;
+      padding: 15px;
+      border-radius: 11px;
+      border: 1px solid #ffffff25;
+      background: #080b13;
+      color: white;
+      outline: none;
+      font-size: 15px;
+    }
+
+    input:focus { border-color: #f5c451; }
+
+    button {
+      border: 0;
+      cursor: pointer;
+      font-weight: 800;
+      border-radius: 11px;
+      transition: .2s;
+    }
+
+    .login-button {
+      width: 100%;
+      margin-top: 24px;
+      padding: 16px;
+      color: #17130a;
+      background: linear-gradient(100deg, #f5c451, #ffe3a0);
+      font-size: 14px;
+    }
+
+    button:hover { transform: translateY(-2px); }
+    button:disabled { opacity: .6; cursor: wait; }
+
+    .error {
+      min-height: 20px;
+      color: #ff8585;
+      font-size: 13px;
+      margin-top: 14px;
+    }
+
+    .security-note {
+      color: #778092;
+      font-size: 12px;
+      text-align: center;
+      margin-top: 20px;
+    }
+
+    .dashboard {
+      display: none;
+      margin-top: 35px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 16px;
+      margin: 28px 0;
+    }
+
+    .stat {
+      padding: 25px;
+      background: #171b28;
+      border: 1px solid #ffffff18;
+      border-radius: 17px;
+    }
+
+    .stat span {
+      color: #9ca3af;
+      font-size: 13px;
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 30px;
+      margin-top: 12px;
+      color: #f5c451;
+    }
+
+    .panel {
+      padding: 25px;
+      border-radius: 17px;
+      border: 1px solid #ffffff18;
+      background: #121622;
+      margin-top: 18px;
+    }
+
+    .logout {
+      padding: 12px 20px;
+      color: white;
+      background: #a83242;
+    }
+
+    .status {
+      color: #8de0ae;
+      font-size: 12px;
+    }
+
+    footer {
+      text-align: center;
+      padding: 30px;
+      color: #626b7b;
+      font-size: 12px;
+    }
+
+    @media(max-width: 600px) {
+      header { padding: 0 5%; }
+      .header-label { font-size: 9px; letter-spacing: 1px; }
+      main { margin-top: 35px; }
+      .login-card { padding: 25px; }
+    }
+  </style>
 </head>
 
 <body>
+  <header>
+    <a class="brand" href="./index.html">NJ <span>Shopping Cart</span></a>
+    <div class="header-label">OWNER COMMAND CENTER</div>
+  </header>
 
-<header class="top">
-  <a class="logo" href="index.html">NJ <span>Shopping Cart</span></a>
-  <small>OWNER COMMAND CENTER</small>
-</header>
+  <main>
+    <div class="eyebrow">PRIVATE ADMINISTRATION</div>
+    <h1>Welcome to your command center.</h1>
+    <p class="sub">Manage your store, monitor activity and oversee your shopping platform.</p>
 
-<main id="root">
-  <div style="text-align:center;padding:60px 10px;color:#ffbd36">
-    Loading secure owner panel...
-  </div>
-</main>
+    <section class="login-card" id="loginCard">
+      <div class="lock">♙</div>
+      <h2>Owner Login</h2>
+      <p class="sub">Sign in with your administrator credentials.</p>
 
-<div id="toast" role="status"></div>
+      <form id="ownerLoginForm">
+        <label for="username">ADMIN USERNAME</label>
+        <input id="username" name="username" type="text"
+          placeholder="Enter your username" autocomplete="username" required>
 
-<script src="./admin.js" defer></script>
+        <label for="password">ADMIN PASSWORD</label>
+        <input id="password" name="password" type="password"
+          placeholder="Enter your password" autocomplete="current-password" required>
+
+        <button class="login-button" id="loginButton" type="submit">
+          SECURE LOGIN →
+        </button>
+        <div class="error" id="loginError" role="alert"></div>
+      </form>
+
+      <div class="security-note">Protected owner access · NJ Shopping Cart</div>
+    </section>
+
+    <section class="dashboard" id="dashboard">
+      <div class="status">● OWNER SESSION ACTIVE</div>
+      <h2>Store Overview</h2>
+      <p class="sub">Your store activity at a glance.</p>
+
+      <div class="stats">
+        <div class="stat"><span>Verified Revenue</span><strong id="revenue">₹0</strong></div>
+        <div class="stat"><span>Total Orders</span><strong id="orders">0</strong></div>
+        <div class="stat"><span>Bookings</span><strong id="bookings">0</strong></div>
+        <div class="stat"><span>Customers</span><strong id="customers">0</strong></div>
+      </div>
+
+      <div class="panel">
+        <h3>Store Information</h3>
+        <p class="sub">Products: <strong id="products">0</strong></p>
+        <p class="sub">Deposits: <strong id="deposits">0</strong></p>
+        <p class="sub">UPI ID: <strong id="upi">Not configured</strong></p>
+      </div>
+
+      <div class="panel">
+        <button class="logout" id="logoutButton">LOG OUT</button>
+      </div>
+    </section>
+
+    <div class="error" id="pageError" role="alert"></div>
+  </main>
+
+  <footer>© 2026 NJ Shopping Cart · Owner Administration</footer>
+
+  <script src="./admin.js" defer></script>
 </body>
 </html>
