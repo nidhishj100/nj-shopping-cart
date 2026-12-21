@@ -1,0 +1,11 @@
+.navx{display:flex;gap:8px}.navx button{background:#fff;border:2px solid var(--ink);border-radius:12px;padding:9px 12px;font-weight:700;box-shadow:3px 3px 0 var(--ink);white-space:nowrap}
+.box{border:2px solid var(--ink);border-radius:20px;padding:22px;max-width:440px;width:92%;max-height:90vh;color:var(--ink)}.box::backdrop{background:#1b174099}
+.box label{display:block;font-weight:700;font-size:.85rem;margin:10px 0}.box input,.box select,.box textarea{display:block;width:100%;margin-top:4px;padding:10px;border:2px solid var(--ink);border-radius:10px;font:inherit}
+.box .primary,.box .ghost,.lnk{display:inline-block;padding:11px 16px;border:2px solid var(--ink);border-radius:12px;font-weight:700;background:var(--sun);color:var(--ink);text-decoration:none;margin:6px 6px 6px 0}.box .ghost{background:#fff}
+.box h2{margin-bottom:8px}.qr{display:grid;place-items:center;background:#fff;padding:12px;border-radius:12px;margin:10px 0}.muted{color:#6b6885;font-size:.85rem}
+.tag{padding:2px 9px;border-radius:99px;font-size:.72rem;font-weight:700;background:#ffe9a8}.tag.paid,.tag.credited,.tag.confirmed{background:#b7f0c8}.tag.rejected{background:#ffc9d0}
+.box p{margin:6px 0}@media(max-width:820px){.navx button{padding:7px 9px;font-size:.8rem}.top{flex-wrap:wrap}}
+.adm{max-width:1100px;margin:auto;padding:20px}.adm table{width:100%;border-collapse:collapse;background:#fff;display:block;overflow-x:auto}.adm td,.adm th{padding:9px;border-bottom:1px solid #ddd;text-align:left;font-size:.88rem}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}.stats div{background:var(--ink);color:#fff;border-radius:16px;padding:16px}.stats b{display:block;font-size:1.5rem;color:var(--sun)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.tabs button{padding:8px 14px;border:2px solid var(--ink);border-radius:99px;background:#fff;font-weight:700;text-transform:capitalize}.tabs .on{background:var(--ink);color:#fff}
+.adm .sm{padding:4px 10px;border:2px solid var(--ink);border-radius:8px;background:#b7f0c8;font-weight:700}.adm .sm.x{background:#ffc9d0}.adm form{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.adm input{padding:9px;border:2px solid var(--ink);border-radius:10px}
