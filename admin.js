@@ -1,406 +1,145 @@
+
 "use strict";
 
-// NJ SHOPPING CART OWNER DASHBOARD
+const $ = id => document.getElementById(id);
 
-var root = document.getElementById("root");
-var currentTab = "overview";
-var adminData = null;
+async function adminRequest(method, route, body) {
+  const response = await fetch(
+    "/api/index?route=" + encodeURIComponent(route),
+    {
+      method,
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body)
+    }
+  );
 
-function escapeHTML(value) {
-  return String(value == null ? "" : value).replace(/[&<>"']/g, function(c) {
-    return {
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;"
-    }[c];
-  });
+  const text = await response.text();
+  let data;
+
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new Error("Server returned an invalid response. Check your API deployment.");
+  }
+
+  if (!response.ok) {
+    throw new Error(data.error || "Request failed: " + response.status);
+  }
+
+  return data;
 }
 
-function money(value) {
+function showLoginError(message) {
+  $("loginError").textContent = message || "";
+}
+
+function showPageError(message) {
+  $("pageError").textContent = message || "";
+}
+
+function showLogin() {
+  $("loginCard").style.display = "block";
+  $("dashboard").style.display = "none";
+  showPageError("");
+}
+
+function showDashboard() {
+  $("loginCard").style.display = "none";
+  $("dashboard").style.display = "block";
+  showPageError("");
+}
+
+function formatMoney(value) {
   return "₹" + Number(value || 0).toLocaleString("en-IN");
 }
 
-function notify(message) {
-  var toast = document.getElementById("toast");
-  toast.textContent = message;
-  toast.classList.add("show");
-
-  setTimeout(function() {
-    toast.classList.remove("show");
-  }, 2800);
+function safeText(value) {
+  return String(value == null ? "" : value);
 }
 
-// BACKEND CONNECTION
-function api(method, route, body) {
-  return fetch("/api/index?route=" + encodeURIComponent(route), {
-    method: method,
-    credentials: "same-origin",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: body ? JSON.stringify(body) : undefined
-  }).then(function(response) {
-    return response.text().then(function(text) {
-      var result;
-
-      try {
-        result = JSON.parse(text);
-      } catch (error) {
-        throw new Error("Invalid server response. Check backend deployment.");
-      }
-
-      if (!response.ok) {
-        throw new Error(result.error || "Request failed: " + response.status);
-      }
-
-      return result;
-    });
-  });
-}
-
-// LOGIN PAGE
-function showLogin() {
-  root.innerHTML =
-    '<section class="login-wrap">' +
-      '<div class="login-icon">♛</div>' +
-      '<div class="eyebrow">PRIVATE ACCESS</div>' +
-      '<h1>Welcome, Owner.</h1>' +
-      '<p class="muted">Your store. Your control. Your command center.</p>' +
-
-      '<form id="loginForm">' +
-        '<div class="field">' +
-          '<label>ADMIN USERNAME</label>' +
-          '<input name="username" placeholder="Enter your username" required autocomplete="username">' +
-        '</div>' +
-
-        '<div class="field">' +
-          '<label>ADMIN PASSWORD</label>' +
-          '<input name="password" type="password" placeholder="Enter your password" required autocomplete="current-password">' +
-        '</div>' +
-
-        '<button class="primary" id="loginButton" type="submit">ENTER COMMAND CENTER →</button>' +
-        '<div class="error" id="loginError"></div>' +
-      '</form>' +
-
-      '<p class="muted" style="font-size:11px;margin-top:25px">NJ SHOPPING CART · SECURE OWNER ACCESS</p>' +
-    '</section>';
-
-  document.getElementById("loginForm").onsubmit = async function(event) {
-    event.preventDefault();
-
-    var button = document.getElementById("loginButton");
-    var error = document.getElementById("loginError");
-    var form = new FormData(event.target);
-
-    button.disabled = true;
-    button.textContent = "VERIFYING ACCESS...";
-    error.textContent = "";
-
-    try {
-      await api("POST", "admin/login", {
-        username: form.get("username"),
-        password: form.get("password")
-      });
-
-      notify("Welcome back, Owner!");
-      await loadDashboard();
-
-    } catch (e) {
-      error.textContent = e.message;
-      button.disabled = false;
-      button.textContent = "ENTER COMMAND CENTER →";
-    }
-  };
-}
-
-// TABLE GENERATOR
-function makeTable(headers, rows) {
-  var html = "<table><thead><tr>";
-
-  headers.forEach(function(header) {
-    html += "<th>" + header + "</th>";
-  });
-
-  html += "</tr></thead><tbody>";
-
-  if (!rows.length) {
-    html += '<tr><td colspan="' + headers.length + '">No records available.</td></tr>';
-  }
-
-  rows.forEach(function(row) {
-    html += "<tr>";
-
-    row.forEach(function(cell) {
-      html += "<td>" + cell + "</td>";
-    });
-
-    html += "</tr>";
-  });
-
-  return html + "</tbody></table>";
-}
-
-function statusTag(status) {
-  return '<span class="tag">' + escapeHTML(status) + '</span>';
-}
-
-function actionButtons(type, item) {
-  if (item.status !== "pending") return "";
-
-  return '<button class="sm" data-action="' +
-    escapeHTML(type) + "|" + escapeHTML(item.id) + '|1">Confirm</button>' +
-    '<button class="sm reject" data-action="' +
-    escapeHTML(type) + "|" + escapeHTML(item.id) + '|0">Reject</button>';
-}
-
-// BUILD DASHBOARD
-function buildSections(data) {
-  var orders = data.orders || [];
-  var bookings = data.bookings || [];
-  var deposits = data.deposits || [];
-  var users = data.users || [];
-  var products = data.products || [];
-
-  var revenue = orders.reduce(function(total, order) {
-    return order.status === "paid" ?
-      total + Number(order.total || 0) : total;
-  }, 0);
-
-  var sections = {};
-
-  sections.overview =
-    '<h2>Store Overview</h2>' +
-    '<p class="muted">A live snapshot of your shopping cart.</p>' +
-
-    '<div class="stats">' +
-      '<div class="stat"><span>Verified Revenue</span><strong>' + money(revenue) + '</strong></div>' +
-      '<div class="stat"><span>Total Orders</span><strong>' + orders.length + '</strong></div>' +
-      '<div class="stat"><span>Bookings</span><strong>' + bookings.length + '</strong></div>' +
-      '<div class="stat"><span>Customers</span><strong>' + users.length + '</strong></div>' +
-    '</div>' +
-
-    '<h3>Pending Actions</h3>' +
-    '<p class="muted">' +
-      orders.filter(function(o) { return o.status === "pending" && o.utr; }).length +
-      ' orders awaiting verification · ' +
-      deposits.filter(function(o) { return o.status === "pending"; }).length +
-      ' deposits awaiting verification · ' +
-      bookings.filter(function(o) { return o.status === "pending"; }).length +
-      ' bookings awaiting review.' +
-    '</p>';
-
-  sections.orders = makeTable(
-    ["Order ID", "Customer", "Amount", "UTR / Method", "Status", "Actions"],
-    orders.map(function(o) {
-      return [
-        escapeHTML(o.id),
-        escapeHTML(o.user_id),
-        money(o.total),
-        escapeHTML(o.utr || o.method),
-        statusTag(o.status),
-        actionButtons("orders", o)
-      ];
-    })
-  );
-
-  sections.bookings = makeTable(
-    ["Booking ID", "Customer", "Service", "Date", "Notes", "Status", "Actions"],
-    bookings.map(function(o) {
-      return [
-        escapeHTML(o.id),
-        escapeHTML(o.user_id),
-        escapeHTML(o.service),
-        escapeHTML((o.date || "") + " " + (o.slot || "")),
-        escapeHTML(o.notes),
-        statusTag(o.status),
-        actionButtons("bookings", o)
-      ];
-    })
-  );
-
-  sections.deposits = makeTable(
-    ["Deposit ID", "Customer", "Amount", "UTR", "Status", "Actions"],
-    deposits.map(function(o) {
-      return [
-        escapeHTML(o.id),
-        escapeHTML(o.user_id),
-        money(o.amount),
-        escapeHTML(o.utr),
-        statusTag(o.status),
-        actionButtons("deposits", o)
-      ];
-    })
-  );
-
-  sections.customers = makeTable(
-    ["Customer ID", "Name", "Phone", "Wallet Balance"],
-    users.map(function(u) {
-      return [
-        escapeHTML(u.id),
-        escapeHTML(u.name),
-        escapeHTML(u.phone),
-        money(u.wallet)
-      ];
-    })
-  );
-
-  sections.products =
-    '<h2>Product Management</h2>' +
-    '<p class="muted">Add a new product to your store.</p>' +
-
-    '<form id="productForm" class="product-form">' +
-      '<input name="name" placeholder="Product name" required>' +
-      '<input name="price" type="number" min="1" placeholder="Price in ₹" required>' +
-      '<input name="category" placeholder="Category" required>' +
-      '<input name="art" maxlength="8" placeholder="Short label">' +
-      '<input name="color" type="color" value="#ffb703">' +
-      '<button class="primary" type="submit">+ ADD PRODUCT</button>' +
-    '</form>' +
-
-    makeTable(
-      ["Product", "Category", "Price"],
-      products.map(function(p) {
-        return [
-          escapeHTML(p.name),
-          escapeHTML(p.category),
-          money(p.price)
-        ];
-      })
-    );
-
-  sections.payments =
-    '<h2>Payment Centre</h2>' +
-    '<p class="muted">Your configured receiving UPI ID.</p>' +
-    '<div class="stat"><span>UPI ID</span><strong style="font-size:19px">' +
-    escapeHTML(data.upi || "Not configured") +
-    '</strong></div>' +
-    '<p class="muted">Always verify the actual transaction in your UPI application before confirming an order or deposit.</p>';
-
-  return sections;
-}
-
-// RENDER DASHBOARD
-async function loadDashboard() {
-  root.innerHTML = '<p class="muted">Loading your command center...</p>';
+async function loadOwnerDashboard() {
+  showPageError("Loading your store information...");
 
   try {
-    adminData = await api("GET", "admin/all");
+    const data = await adminRequest("GET", "admin/all");
 
-    var sections = buildSections(adminData);
+    const orders = Array.isArray(data.orders) ? data.orders : [];
+    const bookings = Array.isArray(data.bookings) ? data.bookings : [];
+    const users = Array.isArray(data.users) ? data.users : [];
+    const products = Array.isArray(data.products) ? data.products : [];
+    const deposits = Array.isArray(data.deposits) ? data.deposits : [];
 
-    var tabs = [
-      "overview",
-      "orders",
-      "bookings",
-      "deposits",
-      "customers",
-      "products",
-      "payments"
-    ];
+    const revenue = orders.reduce((total, order) => {
+      return order.status === "paid"
+        ? total + Number(order.total || 0)
+        : total;
+    }, 0);
 
-    var html =
-      '<div class="panel-head">' +
-        '<div><div class="eyebrow">NJ SHOPPING CART</div>' +
-        '<h1>Owner Command Center</h1>' +
-        '<p class="muted">Manage your store from one place.</p></div>' +
-        '<span class="pill">● OWNER ACCESS ACTIVE</span>' +
-      '</div>' +
+    $("revenue").textContent = formatMoney(revenue);
+    $("orders").textContent = orders.length;
+    $("bookings").textContent = bookings.length;
+    $("customers").textContent = users.length;
+    $("products").textContent = products.length;
+    $("deposits").textContent = deposits.length;
+    $("upi").textContent = safeText(data.upi || "Not configured");
 
-      '<nav class="nav">';
-
-    tabs.forEach(function(tab) {
-      html += '<button data-tab="' + tab + '" class="' +
-        (currentTab === tab ? "active" : "") + '">' +
-        tab.charAt(0).toUpperCase() + tab.slice(1) +
-        '</button>';
-    });
-
-    html += '<button id="logoutButton" class="logout">Logout ↗</button>';
-    html += '</nav>';
-
-    html += '<section class="content">' +
-      (sections[currentTab] || sections.overview) +
-      '</section>';
-
-    root.innerHTML = html;
-
-    root.querySelectorAll("[data-tab]").forEach(function(button) {
-      button.onclick = function() {
-        currentTab = button.dataset.tab;
-        loadDashboard();
-      };
-    });
-
-    document.getElementById("logoutButton").onclick = async function() {
-      try {
-        await api("POST", "auth/logout", {});
-        currentTab = "overview";
-        notify("You have logged out.");
-        showLogin();
-      } catch (e) {
-        notify(e.message);
-      }
-    };
-
-    var productForm = document.getElementById("productForm");
-
-    if (productForm) {
-      productForm.onsubmit = async function(event) {
-        event.preventDefault();
-
-        var form = new FormData(event.target);
-        var product = Object.fromEntries(form);
-        product.price = Number(product.price);
-
-        try {
-          await api("POST", "admin/product", product);
-          notify("Product added successfully!");
-          await loadDashboard();
-        } catch (e) {
-          notify(e.message);
-        }
-      };
-    }
-
-    root.querySelectorAll("[data-action]").forEach(function(button) {
-      button.onclick = async function() {
-        var parts = button.dataset.action.split("|");
-
-        try {
-          await api("POST", "admin/confirm", {
-            type: parts[0],
-            id: parts[1],
-            ok: parts[2] === "1"
-          });
-
-          notify("Record updated.");
-          await loadDashboard();
-
-        } catch (e) {
-          notify(e.message);
-        }
-      };
-    });
-
+    showDashboard();
   } catch (error) {
-    root.innerHTML =
-      '<div class="content"><h2>Dashboard error</h2>' +
-      '<p class="muted">' + escapeHTML(error.message) + '</p>' +
-      '<button class="primary" id="retryButton">TRY AGAIN</button></div>';
-
-    document.getElementById("retryButton").onclick = loadDashboard;
+    showLogin();
+    showPageError("Dashboard could not load: " + error.message);
   }
 }
 
-// INITIALIZE
-showLogin();
+$("ownerLoginForm").addEventListener("submit", async event => {
+  event.preventDefault();
 
-api("GET", "me").then(function(result) {
-  if (result.admin === true) {
-    loadDashboard();
+  const button = $("loginButton");
+  button.disabled = true;
+  button.textContent = "VERIFYING ACCESS...";
+  showLoginError("");
+
+  const credentials = {
+    username: $("username").value.trim(),
+    password: $("password").value
+  };
+
+  try {
+    await adminRequest("POST", "admin/login", credentials);
+    $("password").value = "";
+    await loadOwnerDashboard();
+  } catch (error) {
+    showLoginError(error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = "SECURE LOGIN →";
   }
-}).catch(function(error) {
-  console.error("Session check:", error);
 });
+
+$("logoutButton").addEventListener("click", async () => {
+  const button = $("logoutButton");
+  button.disabled = true;
+
+  try {
+    await adminRequest("POST", "auth/logout", {});
+    showLogin();
+    showLoginError("You have been logged out.");
+  } catch (error) {
+    showPageError("Logout failed: " + error.message);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+// Check whether an owner session already exists.
+(async function initializeAdmin() {
+  try {
+    const result = await adminRequest("GET", "me");
+
+    if (result.admin === true) {
+      await loadOwnerDashboard();
+    }
+  } catch (error) {
+    console.error("Admin session check:", error);
+  }
+})();
