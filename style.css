@@ -69,6 +69,29 @@ dialog h2{font:800 1.4rem Sora,sans-serif;margin:12px 0 8px}
  .layout{grid-template-columns:1fr}.cart-btn{display:block}.x{display:block}
  .cart{position:fixed;inset:auto 0 0 0;top:auto;max-height:85vh;border-radius:22px 22px 0 0;z-index:40;transform:translateY(110%);transition:transform .3s;box-shadow:0 -6px 0 var(--ink)}
  body.cart-open .cart{transform:none}
+
+/* FIX: SHOW COMPLETE PRODUCT IMAGES */
+.art {
+  height: 220px !important;
+  min-height: 220px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  padding: 10px;
+  box-sizing: border-box;
+}
+
+.art img {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain !important;
+  object-position: center;
+  display: block;
+  padding: 5px;
+  box-sizing: border-box;
+}
  body.cart-open::after{content:"";position:fixed;inset:0;background:rgba(27,23,64,.5);z-index:30}
 }
 @media(max-width:480px){.grid{grid-template-columns:1fr 1fr;gap:12px}.art{height:100px;font-size:2.3rem}.top{padding:12px}.logo{font-size:1.1rem}}
