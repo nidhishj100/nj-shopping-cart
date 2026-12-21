@@ -1,25 +1,54 @@
-```javascript
-/* NJ SHOPPING CART - OWNER ADMIN */
+"use strict";
 
-// API REQUEST
-function adminRequest(method, route, body) {
-  var url = "/api/index?route=" + encodeURIComponent(route);
+// NJ SHOPPING CART OWNER DASHBOARD
 
-  return fetch(url, {
+var root = document.getElementById("root");
+var currentTab = "overview";
+var adminData = null;
+
+function escapeHTML(value) {
+  return String(value == null ? "" : value).replace(/[&<>"']/g, function(c) {
+    return {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    }[c];
+  });
+}
+
+function money(value) {
+  return "₹" + Number(value || 0).toLocaleString("en-IN");
+}
+
+function notify(message) {
+  var toast = document.getElementById("toast");
+  toast.textContent = message;
+  toast.classList.add("show");
+
+  setTimeout(function() {
+    toast.classList.remove("show");
+  }, 2800);
+}
+
+// BACKEND CONNECTION
+function api(method, route, body) {
+  return fetch("/api/index?route=" + encodeURIComponent(route), {
     method: method,
     credentials: "same-origin",
     headers: {
       "Content-Type": "application/json"
     },
     body: body ? JSON.stringify(body) : undefined
-  }).then(function (response) {
-    return response.text().then(function (text) {
+  }).then(function(response) {
+    return response.text().then(function(text) {
       var result;
 
       try {
         result = JSON.parse(text);
       } catch (error) {
-        throw new Error("Invalid server response. Check API deployment.");
+        throw new Error("Invalid server response. Check backend deployment.");
       }
 
       if (!response.ok) {
@@ -31,195 +60,347 @@ function adminRequest(method, route, body) {
   });
 }
 
-// MESSAGE
-function adminMessage(message) {
-  var toast = document.getElementById("toast");
-
-  if (toast) {
-    toast.textContent = message;
-    toast.classList.add("show");
-  } else {
-    alert(message);
-  }
-}
-
-// DISPLAY LOGIN IMMEDIATELY
-function showOwnerLogin() {
-  var root = document.getElementById("root");
-
-  if (!root) {
-    console.error("Admin HTML is missing the root element.");
-    return;
-  }
-
+// LOGIN PAGE
+function showLogin() {
   root.innerHTML =
-    '<div style="max-width:420px;margin:40px auto;padding:25px;' +
-    'background:#171717;color:white;border-radius:16px;">' +
+    '<section class="login-wrap">' +
+      '<div class="login-icon">♛</div>' +
+      '<div class="eyebrow">PRIVATE ACCESS</div>' +
+      '<h1>Welcome, Owner.</h1>' +
+      '<p class="muted">Your store. Your control. Your command center.</p>' +
 
-    '<h2 style="margin-bottom:20px;">Owner Login</h2>' +
+      '<form id="loginForm">' +
+        '<div class="field">' +
+          '<label>ADMIN USERNAME</label>' +
+          '<input name="username" placeholder="Enter your username" required autocomplete="username">' +
+        '</div>' +
 
-    '<form id="ownerLoginForm">' +
+        '<div class="field">' +
+          '<label>ADMIN PASSWORD</label>' +
+          '<input name="password" type="password" placeholder="Enter your password" required autocomplete="current-password">' +
+        '</div>' +
 
-    '<p><input type="text" name="username" ' +
-    'placeholder="Enter username" autocomplete="username" ' +
-    'required style="width:100%;padding:13px;box-sizing:border-box;"></p>' +
+        '<button class="primary" id="loginButton" type="submit">ENTER COMMAND CENTER →</button>' +
+        '<div class="error" id="loginError"></div>' +
+      '</form>' +
 
-    '<p><input type="password" name="password" ' +
-    'placeholder="Enter password" autocomplete="current-password" ' +
-    'required style="width:100%;padding:13px;box-sizing:border-box;"></p>' +
+      '<p class="muted" style="font-size:11px;margin-top:25px">NJ SHOPPING CART · SECURE OWNER ACCESS</p>' +
+    '</section>';
 
-    '<button type="submit" id="loginButton" ' +
-    'style="width:100%;padding:13px;background:#ffb703;' +
-    'border:2px solid #111;border-radius:10px;font-weight:bold;' +
-    'cursor:pointer;">LOGIN TO DASHBOARD</button>' +
+  document.getElementById("loginForm").onsubmit = async function(event) {
+    event.preventDefault();
 
-    '</form>' +
+    var button = document.getElementById("loginButton");
+    var error = document.getElementById("loginError");
+    var form = new FormData(event.target);
 
-    '<p id="loginError" style="color:#ff7777;"></p>' +
+    button.disabled = true;
+    button.textContent = "VERIFYING ACCESS...";
+    error.textContent = "";
 
-    '</div>';
-
-  document.getElementById("ownerLoginForm").onsubmit =
-    async function (event) {
-
-      event.preventDefault();
-
-      var button = document.getElementById("loginButton");
-      var errorBox = document.getElementById("loginError");
-
-      button.disabled = true;
-      button.textContent = "VERIFYING...";
-
-      errorBox.textContent = "";
-
-      var form = new FormData(event.target);
-
-      var credentials = {
+    try {
+      await api("POST", "admin/login", {
         username: form.get("username"),
         password: form.get("password")
-      };
+      });
 
-      try {
-        await adminRequest("POST", "admin/login", credentials);
+      notify("Welcome back, Owner!");
+      await loadDashboard();
 
-        adminMessage("Login successful!");
-
-        await loadOwnerDashboard();
-
-      } catch (error) {
-        errorBox.textContent = error.message;
-
-        button.disabled = false;
-        button.textContent = "LOGIN TO DASHBOARD";
-      }
-    };
+    } catch (e) {
+      error.textContent = e.message;
+      button.disabled = false;
+      button.textContent = "ENTER COMMAND CENTER →";
+    }
+  };
 }
 
-// OWNER DASHBOARD
-async function loadOwnerDashboard() {
+// TABLE GENERATOR
+function makeTable(headers, rows) {
+  var html = "<table><thead><tr>";
 
-  var root = document.getElementById("root");
+  headers.forEach(function(header) {
+    html += "<th>" + header + "</th>";
+  });
 
-  root.innerHTML =
-    '<p style="padding:25px;color:white;">Loading owner dashboard...</p>';
+  html += "</tr></thead><tbody>";
+
+  if (!rows.length) {
+    html += '<tr><td colspan="' + headers.length + '">No records available.</td></tr>';
+  }
+
+  rows.forEach(function(row) {
+    html += "<tr>";
+
+    row.forEach(function(cell) {
+      html += "<td>" + cell + "</td>";
+    });
+
+    html += "</tr>";
+  });
+
+  return html + "</tbody></table>";
+}
+
+function statusTag(status) {
+  return '<span class="tag">' + escapeHTML(status) + '</span>';
+}
+
+function actionButtons(type, item) {
+  if (item.status !== "pending") return "";
+
+  return '<button class="sm" data-action="' +
+    escapeHTML(type) + "|" + escapeHTML(item.id) + '|1">Confirm</button>' +
+    '<button class="sm reject" data-action="' +
+    escapeHTML(type) + "|" + escapeHTML(item.id) + '|0">Reject</button>';
+}
+
+// BUILD DASHBOARD
+function buildSections(data) {
+  var orders = data.orders || [];
+  var bookings = data.bookings || [];
+  var deposits = data.deposits || [];
+  var users = data.users || [];
+  var products = data.products || [];
+
+  var revenue = orders.reduce(function(total, order) {
+    return order.status === "paid" ?
+      total + Number(order.total || 0) : total;
+  }, 0);
+
+  var sections = {};
+
+  sections.overview =
+    '<h2>Store Overview</h2>' +
+    '<p class="muted">A live snapshot of your shopping cart.</p>' +
+
+    '<div class="stats">' +
+      '<div class="stat"><span>Verified Revenue</span><strong>' + money(revenue) + '</strong></div>' +
+      '<div class="stat"><span>Total Orders</span><strong>' + orders.length + '</strong></div>' +
+      '<div class="stat"><span>Bookings</span><strong>' + bookings.length + '</strong></div>' +
+      '<div class="stat"><span>Customers</span><strong>' + users.length + '</strong></div>' +
+    '</div>' +
+
+    '<h3>Pending Actions</h3>' +
+    '<p class="muted">' +
+      orders.filter(function(o) { return o.status === "pending" && o.utr; }).length +
+      ' orders awaiting verification · ' +
+      deposits.filter(function(o) { return o.status === "pending"; }).length +
+      ' deposits awaiting verification · ' +
+      bookings.filter(function(o) { return o.status === "pending"; }).length +
+      ' bookings awaiting review.' +
+    '</p>';
+
+  sections.orders = makeTable(
+    ["Order ID", "Customer", "Amount", "UTR / Method", "Status", "Actions"],
+    orders.map(function(o) {
+      return [
+        escapeHTML(o.id),
+        escapeHTML(o.user_id),
+        money(o.total),
+        escapeHTML(o.utr || o.method),
+        statusTag(o.status),
+        actionButtons("orders", o)
+      ];
+    })
+  );
+
+  sections.bookings = makeTable(
+    ["Booking ID", "Customer", "Service", "Date", "Notes", "Status", "Actions"],
+    bookings.map(function(o) {
+      return [
+        escapeHTML(o.id),
+        escapeHTML(o.user_id),
+        escapeHTML(o.service),
+        escapeHTML((o.date || "") + " " + (o.slot || "")),
+        escapeHTML(o.notes),
+        statusTag(o.status),
+        actionButtons("bookings", o)
+      ];
+    })
+  );
+
+  sections.deposits = makeTable(
+    ["Deposit ID", "Customer", "Amount", "UTR", "Status", "Actions"],
+    deposits.map(function(o) {
+      return [
+        escapeHTML(o.id),
+        escapeHTML(o.user_id),
+        money(o.amount),
+        escapeHTML(o.utr),
+        statusTag(o.status),
+        actionButtons("deposits", o)
+      ];
+    })
+  );
+
+  sections.customers = makeTable(
+    ["Customer ID", "Name", "Phone", "Wallet Balance"],
+    users.map(function(u) {
+      return [
+        escapeHTML(u.id),
+        escapeHTML(u.name),
+        escapeHTML(u.phone),
+        money(u.wallet)
+      ];
+    })
+  );
+
+  sections.products =
+    '<h2>Product Management</h2>' +
+    '<p class="muted">Add a new product to your store.</p>' +
+
+    '<form id="productForm" class="product-form">' +
+      '<input name="name" placeholder="Product name" required>' +
+      '<input name="price" type="number" min="1" placeholder="Price in ₹" required>' +
+      '<input name="category" placeholder="Category" required>' +
+      '<input name="art" maxlength="8" placeholder="Short label">' +
+      '<input name="color" type="color" value="#ffb703">' +
+      '<button class="primary" type="submit">+ ADD PRODUCT</button>' +
+    '</form>' +
+
+    makeTable(
+      ["Product", "Category", "Price"],
+      products.map(function(p) {
+        return [
+          escapeHTML(p.name),
+          escapeHTML(p.category),
+          money(p.price)
+        ];
+      })
+    );
+
+  sections.payments =
+    '<h2>Payment Centre</h2>' +
+    '<p class="muted">Your configured receiving UPI ID.</p>' +
+    '<div class="stat"><span>UPI ID</span><strong style="font-size:19px">' +
+    escapeHTML(data.upi || "Not configured") +
+    '</strong></div>' +
+    '<p class="muted">Always verify the actual transaction in your UPI application before confirming an order or deposit.</p>';
+
+  return sections;
+}
+
+// RENDER DASHBOARD
+async function loadDashboard() {
+  root.innerHTML = '<p class="muted">Loading your command center...</p>';
 
   try {
+    adminData = await api("GET", "admin/all");
 
-    var data = await adminRequest("GET", "admin/all");
+    var sections = buildSections(adminData);
 
-    var orders = data.orders || [];
-    var bookings = data.bookings || [];
-    var deposits = data.deposits || [];
-    var users = data.users || [];
-    var products = data.products || [];
+    var tabs = [
+      "overview",
+      "orders",
+      "bookings",
+      "deposits",
+      "customers",
+      "products",
+      "payments"
+    ];
 
-    var revenue = orders.reduce(function (sum, order) {
-      if (order.status === "paid") {
-        return sum + Number(order.total || 0);
-      }
-      return sum;
-    }, 0);
-
-    root.innerHTML =
-      '<div style="padding:20px;color:white;">' +
-
-      '<h2>Welcome, Owner!</h2>' +
-
-      '<div class="stats">' +
-
-      '<div>Verified Revenue<b>₹' +
-      revenue.toLocaleString("en-IN") + '</b></div>' +
-
-      '<div>Orders<b>' + orders.length + '</b></div>' +
-
-      '<div>Bookings<b>' + bookings.length + '</b></div>' +
-
-      '<div>Customers<b>' + users.length + '</b></div>' +
-
+    var html =
+      '<div class="panel-head">' +
+        '<div><div class="eyebrow">NJ SHOPPING CART</div>' +
+        '<h1>Owner Command Center</h1>' +
+        '<p class="muted">Manage your store from one place.</p></div>' +
+        '<span class="pill">● OWNER ACCESS ACTIVE</span>' +
       '</div>' +
 
-      '<h3>Store Overview</h3>' +
+      '<nav class="nav">';
 
-      '<p>Products: ' + products.length + '</p>' +
-      '<p>Deposits: ' + deposits.length + '</p>' +
+    tabs.forEach(function(tab) {
+      html += '<button data-tab="' + tab + '" class="' +
+        (currentTab === tab ? "active" : "") + '">' +
+        tab.charAt(0).toUpperCase() + tab.slice(1) +
+        '</button>';
+    });
 
-      '<p>UPI ID: ' + escapeAdminText(data.upi || "Not configured") + '</p>' +
+    html += '<button id="logoutButton" class="logout">Logout ↗</button>';
+    html += '</nav>';
 
-      '<button id="adminLogout" style="padding:12px 20px;' +
-      'background:#ffb703;border:2px solid #111;' +
-      'border-radius:10px;font-weight:bold;cursor:pointer;">' +
-      'LOGOUT</button>' +
+    html += '<section class="content">' +
+      (sections[currentTab] || sections.overview) +
+      '</section>';
 
-      '</div>';
+    root.innerHTML = html;
 
-    document.getElementById("adminLogout").onclick =
-      async function () {
+    root.querySelectorAll("[data-tab]").forEach(function(button) {
+      button.onclick = function() {
+        currentTab = button.dataset.tab;
+        loadDashboard();
+      };
+    });
+
+    document.getElementById("logoutButton").onclick = async function() {
+      try {
+        await api("POST", "auth/logout", {});
+        currentTab = "overview";
+        notify("You have logged out.");
+        showLogin();
+      } catch (e) {
+        notify(e.message);
+      }
+    };
+
+    var productForm = document.getElementById("productForm");
+
+    if (productForm) {
+      productForm.onsubmit = async function(event) {
+        event.preventDefault();
+
+        var form = new FormData(event.target);
+        var product = Object.fromEntries(form);
+        product.price = Number(product.price);
 
         try {
-          await adminRequest("POST", "auth/logout", {});
-
-          showOwnerLogin();
-
-          adminMessage("Logged out successfully.");
-
-        } catch (error) {
-          adminMessage(error.message);
+          await api("POST", "admin/product", product);
+          notify("Product added successfully!");
+          await loadDashboard();
+        } catch (e) {
+          notify(e.message);
         }
       };
+    }
+
+    root.querySelectorAll("[data-action]").forEach(function(button) {
+      button.onclick = async function() {
+        var parts = button.dataset.action.split("|");
+
+        try {
+          await api("POST", "admin/confirm", {
+            type: parts[0],
+            id: parts[1],
+            ok: parts[2] === "1"
+          });
+
+          notify("Record updated.");
+          await loadDashboard();
+
+        } catch (e) {
+          notify(e.message);
+        }
+      };
+    });
 
   } catch (error) {
-
     root.innerHTML =
-      '<div style="padding:25px;color:white;">' +
-      '<h2>Dashboard data could not load</h2>' +
-      '<p>' + escapeAdminText(error.message) + '</p>' +
-      '<button onclick="showOwnerLogin()">Back to Login</button>' +
-      '</div>';
+      '<div class="content"><h2>Dashboard error</h2>' +
+      '<p class="muted">' + escapeHTML(error.message) + '</p>' +
+      '<button class="primary" id="retryButton">TRY AGAIN</button></div>';
 
+    document.getElementById("retryButton").onclick = loadDashboard;
   }
 }
 
-// SAFE TEXT
-function escapeAdminText(value) {
-  return String(value == null ? "" : value)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
+// INITIALIZE
+showLogin();
 
-// INITIAL START
-showOwnerLogin();
-
-// CHECK EXISTING OWNER SESSION
-adminRequest("GET", "me")
-  .then(function (result) {
-    if (result.admin === true) {
-      loadOwnerDashboard();
-    }
-  })
-  .catch(function (error) {
-    console.error("Session check:", error);
-  });
-```
+api("GET", "me").then(function(result) {
+  if (result.admin === true) {
+    loadDashboard();
+  }
+}).catch(function(error) {
+  console.error("Session check:", error);
+});
