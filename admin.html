@@ -1,37 +1,93 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#090d16">
+<link rel="icon" type="image/png" href="/images/products/nj-logo.png">
 <title>Owner Command Center | NJ Shopping Cart</title>
 
 <style>
 *{box-sizing:border-box}
+
 body{
   margin:0;
   font-family:Inter,Arial,sans-serif;
   background:#090d16;
   color:#f5f5f5;
 }
+
+/* PREMIUM ADMIN HEADER */
+
 .top{
-  height:72px;
-  padding:0 6%;
+  min-height:86px;
+  padding:12px 6%;
   display:flex;
   align-items:center;
   justify-content:space-between;
-  background:#111827;
+  gap:20px;
+  background:linear-gradient(110deg,#111827,#151f30);
   border-bottom:1px solid #273247;
+  box-shadow:0 8px 30px #0003;
 }
-.logo{
-  color:#ffbd36;
+
+.admin-brand{
+  display:flex;
+  align-items:center;
+  gap:14px;
+  min-width:0;
+  color:white;
   text-decoration:none;
-  font-size:23px;
-  font-weight:900;
 }
-.logo span{color:white}
-.top small{color:#aab4c6}
-#root{max-width:1250px;margin:auto;padding:35px 22px}
+
+.admin-brand img{
+  width:58px;
+  height:58px;
+  flex:0 0 58px;
+  object-fit:contain;
+  border-radius:50%;
+  background:#fff;
+  padding:3px;
+  box-shadow:0 0 22px #ffbd3630;
+}
+
+.brand-copy{
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+}
+
+.brand-copy strong{
+  color:#ffbd36;
+  font-size:17px;
+  font-weight:900;
+  letter-spacing:1px;
+}
+
+.brand-copy small{
+  color:#aab4c6;
+  font-size:10px;
+  letter-spacing:2px;
+}
+
+.admin-label{
+  color:#aab4c6;
+  font-size:11px;
+  font-weight:800;
+  letter-spacing:2px;
+  text-align:right;
+}
+
+/* MAIN CONTENT */
+
+#root{
+  max-width:1250px;
+  margin:auto;
+  padding:35px 22px;
+}
+
 .login-wrap{
   max-width:440px;
   margin:55px auto;
@@ -41,30 +97,45 @@ body{
   background:linear-gradient(145deg,#182235,#101725);
   box-shadow:0 25px 70px #0008;
 }
+
 .login-icon{
-  width:65px;height:65px;
-  display:grid;place-items:center;
+  width:65px;
+  height:65px;
+  display:grid;
+  place-items:center;
   border-radius:18px;
   background:#ffbd36;
   color:#111827;
   font-size:30px;
   margin-bottom:24px;
 }
+
 .eyebrow{
   color:#ffbd36;
   font-size:12px;
   font-weight:800;
   letter-spacing:3px;
 }
-h1{font-size:30px;margin:12px 0}
-.muted{color:#9ba8ba;line-height:1.6}
+
+h1{
+  font-size:30px;
+  margin:12px 0;
+}
+
+.muted{
+  color:#9ba8ba;
+  line-height:1.6;
+}
+
 .field{margin:20px 0}
+
 .field label{
   display:block;
   margin-bottom:9px;
   color:#cbd5e1;
   font-size:13px;
 }
+
 input,select{
   width:100%;
   padding:14px;
@@ -75,7 +146,9 @@ input,select{
   outline:none;
   font-size:14px;
 }
+
 input:focus{border-color:#ffbd36}
+
 .primary{
   border:0;
   background:#ffbd36;
@@ -86,9 +159,17 @@ input:focus{border-color:#ffbd36}
   border-radius:11px;
   cursor:pointer;
 }
+
 .primary:hover{background:#ffd16c}
+
 button:disabled{opacity:.6;cursor:wait}
-.error{color:#ff8181;font-size:13px;margin-top:14px}
+
+.error{
+  color:#ff8181;
+  font-size:13px;
+  margin-top:14px;
+}
+
 .panel-head{
   display:flex;
   justify-content:space-between;
@@ -97,7 +178,9 @@ button:disabled{opacity:.6;cursor:wait}
   flex-wrap:wrap;
   margin-bottom:25px;
 }
+
 .panel-head h1{font-size:27px}
+
 .pill{
   display:inline-block;
   padding:8px 13px;
@@ -106,31 +189,40 @@ button:disabled{opacity:.6;cursor:wait}
   border-radius:30px;
   font-size:12px;
 }
+
 .stats{
   display:grid;
   grid-template-columns:repeat(4,1fr);
   gap:16px;
   margin:25px 0;
 }
+
 .stat{
   padding:22px;
   background:#141e2e;
   border:1px solid #29374b;
   border-radius:17px;
 }
-.stat span{color:#9ba8ba;font-size:13px}
+
+.stat span{
+  color:#9ba8ba;
+  font-size:13px;
+}
+
 .stat strong{
   display:block;
   margin-top:13px;
   font-size:26px;
   color:#ffbd36;
 }
+
 .nav{
   display:flex;
   flex-wrap:wrap;
   gap:9px;
   margin:25px 0;
 }
+
 .nav button,.secondary{
   padding:11px 16px;
   border:1px solid #344155;
@@ -139,12 +231,14 @@ button:disabled{opacity:.6;cursor:wait}
   border-radius:10px;
   cursor:pointer;
 }
+
 .nav button.active{
   background:#ffbd36;
   color:#151515;
   border-color:#ffbd36;
   font-weight:800;
 }
+
 .content{
   padding:25px;
   background:#141e2e;
@@ -152,26 +246,32 @@ button:disabled{opacity:.6;cursor:wait}
   border-radius:17px;
   overflow-x:auto;
 }
+
 .content h2{margin-top:0}
+
 table{
   width:100%;
   border-collapse:collapse;
   min-width:600px;
 }
+
 th,td{
   text-align:left;
   padding:14px 12px;
   border-bottom:1px solid #2c394c;
   font-size:13px;
 }
+
 th{color:#ffbd36}
 td{color:#dce5f2}
+
 .tag{
   padding:6px 9px;
   border-radius:20px;
   background:#26354a;
   font-size:11px;
 }
+
 .sm{
   padding:8px 11px;
   background:#ffbd36;
@@ -181,15 +281,26 @@ td{color:#dce5f2}
   font-weight:bold;
   margin:2px;
 }
-.sm.reject{background:#9f333b;color:white}
+
+.sm.reject{
+  background:#9f333b;
+  color:white;
+}
+
 .product-form{
   display:grid;
   grid-template-columns:repeat(2,1fr);
   gap:12px;
   margin-bottom:25px;
 }
+
 .product-form button{grid-column:1/-1}
-.logout{background:#612e37!important;color:white!important}
+
+.logout{
+  background:#612e37!important;
+  color:white!important;
+}
+
 #toast{
   position:fixed;
   bottom:25px;
@@ -202,15 +313,61 @@ td{color:#dce5f2}
   display:none;
   z-index:10;
 }
+
 #toast.show{display:block}
+
+/* TABLET */
+
 @media(max-width:750px){
   .stats{grid-template-columns:repeat(2,1fr)}
   .login-wrap{margin:20px auto;padding:25px}
   #root{padding:22px 14px}
   .content{padding:17px}
 }
+
+/* MOBILE */
+
+@media(max-width:520px){
+  .top{
+    min-height:72px;
+    padding:10px 14px;
+    gap:8px;
+  }
+
+  .admin-brand{gap:9px}
+
+  .admin-brand img{
+    width:44px;
+    height:44px;
+    flex-basis:44px;
+  }
+
+  .brand-copy{gap:4px}
+
+  .brand-copy strong{
+    font-size:12px;
+    letter-spacing:.5px;
+  }
+
+  .brand-copy small{
+    font-size:8px;
+    letter-spacing:1px;
+  }
+
+  .admin-label{
+    font-size:8px;
+    letter-spacing:.5px;
+    max-width:105px;
+    line-height:1.5;
+  }
+}
+
 @media(max-width:420px){
-  .stats{grid-template-columns:1fr 1fr;gap:9px}
+  .stats{
+    grid-template-columns:1fr 1fr;
+    gap:9px;
+  }
+
   .stat{padding:15px}
   .stat strong{font-size:20px}
   .product-form{grid-template-columns:1fr}
@@ -221,8 +378,18 @@ td{color:#dce5f2}
 <body>
 
 <header class="top">
-  <a class="logo" href="index.html">NJ <span>Shopping Cart</span></a>
-  <small>OWNER COMMAND CENTER</small>
+  <a class="admin-brand" href="index.html" aria-label="NJ Shopping Cart home">
+    <img
+      src="/images/products/nj-logo.png"
+      alt="NJ Shopping Cart logo"
+    >
+    <span class="brand-copy">
+      <strong>NJ SHOPPING CART</strong>
+      <small>SHOP MORE • LIVE BETTER</small>
+    </span>
+  </a>
+
+  <small class="admin-label">OWNER COMMAND CENTER</small>
 </header>
 
 <main id="root">
