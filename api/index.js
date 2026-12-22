@@ -859,7 +859,108 @@ if (R === "POST /orders") {
       if (!result.length) throw E(404,"Order not found");
       return send(200,{});
     }
+/* RAZORPAY PAYMENT VERIFICATION */
 
+if (R === "POST /razorpay/verify-payment") {
+  const userId = await verifiedUser();
+
+  const orderId = str(body.id,20);
+  const paymentId = str(body.razorpay_payment_id,100);
+  const razorpayOrderId = str(body.razorpay_order_id,100);
+  const signature = str(body.razorpay_signature,200);
+
+  if (!orderId || !paymentId || !razorpayOrderId || !signature) {
+    throw E(400,"Payment verification details are missing");
+  }
+
+  const orders = await q(
+    `select id,total,status,razorpay_order_id,razorpay_payment_id
+     from orders
+     where id=$1 and user_id=$2 and method='razorpay'`,
+    [orderId,userId]
+  );
+
+  const order = orders[0];
+
+  if (!order) throw E(404,"Order not found");
+
+  if (order.status === "paid" &&
+      order.razorpay_payment_id === paymentId) {
+    return send(200,{verified:true,message:"Payment already verified"});
+  }
+
+  if (order.status !== "pending" ||
+      order.razorpay_order_id !== razorpayOrderId) {
+    throw E(400,"Invalid or expired payment order");
+  }
+
+  const expectedSignature = crypto
+    .createHmac("sha256",RAZORPAY_KEY_SECRET)
+    .update(razorpayOrderId + "|" + paymentId)
+    .digest("hex");
+
+  const signatureBuffer = Buffer.from(signature,"hex");
+  const expectedBuffer = Buffer.from(expectedSignature,"hex");
+
+  if (
+    signatureBuffer.length !== expectedBuffer.length ||
+    !crypto.timingSafeEqual(signatureBuffer,expectedBuffer)
+  ) {
+    throw E(400,"Payment signature verification failed");
+  }
+
+  const paymentResponse = await fetch(
+    "https://api.razorpay.com/v1/payments/" + encodeURIComponent(paymentId),
+    {
+      headers: {
+        "Authorization": "Basic " + Buffer.from(
+          RAZORPAY_KEY_ID + ":" + RAZORPAY_KEY_SECRET
+        ).toString("base64")
+      }
+    }
+  );
+
+  const payment = await paymentResponse.json();
+
+  if (
+    !paymentResponse.ok ||
+    payment.order_id !== razorpayOrderId ||
+    payment.amount !== Math.round(Number(order.total) * 100) ||
+    payment.currency !== "INR" ||
+    payment.status !== "captured"
+  ) {
+    throw E(400,"Payment is not captured or does not match this order");
+  }
+
+  const updated = await q(
+    `update orders
+     set status='paid',
+         razorpay_payment_id=$1,
+         delivery_status='Payment verified'
+     where id=$2 and user_id=$3
+       and status='pending'
+       and razorpay_order_id=$4
+       and razorpay_payment_id is null
+     returning id`,
+    [paymentId,orderId,userId,razorpayOrderId]
+  );
+
+  if (!updated.length) {
+    throw E(409,"Order payment was already processed");
+  }
+
+  await q(
+    `insert into order_tracking(order_id,status,note)
+     values($1,$2,$3)`,
+    [orderId,"Payment verified","Razorpay payment captured successfully"]
+  );
+
+  return send(200,{
+    verified:true,
+    order_id:orderId,
+    message:"Payment verified successfully"
+  });
+}
     /* CUSTOMER ORDER HISTORY */
 
     if (R === "GET /orders") {
