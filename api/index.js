@@ -295,6 +295,68 @@ async function sendTrackingUpdateEmail(email,data) {
   });
 }
 
+/* ORDER CONFIRMATION EMAIL */
+
+async function sendOrderConfirmationEmail(email, data) {
+  if (!MAIL_USER || !MAIL_APP_PASSWORD) {
+    throw new Error("Gmail is not configured");
+  }
+
+  const safe = value => String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[char]));
+
+  const itemLines = data.items.map(item =>
+    `${item.name} × ${item.quantity} — ₹${item.price * item.quantity}`
+  );
+
+  const transporter = nodemailer.createTransport({
+    service: "gmail",
+    auth: { user: MAIL_USER, pass: MAIL_APP_PASSWORD }
+  });
+
+  await transporter.sendMail({
+    from: MAIL_FROM || `${SHOP} <${MAIL_USER}>`,
+    to: email,
+    subject: `Order confirmed — ${data.order_id}`,
+    text:
+      `Hello ${data.customer_name},\n\n` +
+      `Thank you for shopping with NJ Shopping Cart!\n\n` +
+      `Order ID: ${data.order_id}\n` +
+      `Items:\n${itemLines.join("\n")}\n\n` +
+      `Total: ₹${data.total}\n` +
+      `Payment method: ${data.method}\n` +
+      `Payment status: ${data.payment_status}\n\n` +
+      `We will keep you updated about your order.\n\n` +
+      `NJ Shopping Cart`,
+    html: `
+      <div style="font-family:Arial,sans-serif;max-width:540px;margin:auto;padding:28px;color:#202033">
+        <h2>NJ Shopping Cart</h2>
+        <h3>Thank you for your order, ${safe(data.customer_name)}!</h3>
+        <p>Your order has been successfully received.</p>
+        <div style="background:#f2f2f7;padding:20px;border-radius:12px">
+          <p><b>Order ID:</b> ${safe(data.order_id)}</p>
+          <p><b>Payment method:</b> ${safe(data.method)}</p>
+          <p><b>Payment status:</b> ${safe(data.payment_status)}</p>
+          <hr>
+          <h3>Order items</h3>
+          ${data.items.map(item => `
+            <p>${safe(item.name)} × ${item.quantity}
+            — ₹${item.price * item.quantity}</p>
+          `).join("")}
+          <hr>
+          <h2>Total: ₹${data.total}</h2>
+        </div>
+        <p>We will email you when your order tracking is updated.</p>
+        <p>Thank you for choosing NJ Shopping Cart!</p>
+      </div>`
+  });
+}
+
 async function issueCode(userId,email) {
   const existing = await q("select email_code_sent from users where id=$1",[userId]);
 
