@@ -455,12 +455,26 @@ module.exports = async (req,res) => {
     razorpayKeyId:RAZORPAY_KEY_ID || ""
   });
 }
-    if (R === "GET /config") {
-      return send(200,{shop:SHOP,upi:UPI});
-    }
+   if (R === "GET /config") {
+  return send(200,{
+    shop:SHOP,
+    upi:UPI,
+    razorpayKeyId:RAZORPAY_KEY_ID || ""
+  });
+}
 
-    /* CUSTOMER DETAILS */
+if (R === "GET /products") {
+  const products = await q(
+    `select id,name,price,category,color,art,image
+     from products
+     where archived=false
+     order by id`
+  );
 
+  return send(200,products);
+}
+
+/* CUSTOMER DETAILS */
     if (R === "GET /me") {
       if (!session) return send(200,{admin:isAdmin});
 
