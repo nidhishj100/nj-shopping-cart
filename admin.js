@@ -370,19 +370,21 @@ function buildSections(data) {
     })
   );
 
-  sections.customers = makeTable(
-    ["Customer Name", "Internal Account ID", "Phone", "Email", "Verified", "Wallet Balance"],
-    users.map(function(u) {
-      return [
-        escapeHTML(u.name),
-        escapeHTML(u.id),
-        escapeHTML(u.phone),
-        escapeHTML(u.email || "Not added"),
-        u.email_verified ? "✓ Verified" : "Not verified",
-        money(u.wallet)
-      ];
-    })
-  );
+ sections.customers = makeTable(
+  ["Customer Name", "Internal Account ID", "Phone", "Email", "Verified", "Wallet Balance", "Email Actions"],
+  users.map(function(u) {
+    return [
+      escapeHTML(u.name),
+      escapeHTML(u.id),
+      escapeHTML(u.phone),
+      escapeHTML(u.email || "Not added"),
+      u.email_verified ? "✓ Verified" : "Not verified",
+      money(u.wallet),
+      '<button class="sm" type="button" data-email-customer="' +
+        escapeHTML(u.id) + '">Update Email</button>'
+    ];
+  })
+);
 
     sections.products =
     '<h2>Product Management</h2>' +
