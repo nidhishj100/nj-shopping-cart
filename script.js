@@ -112,7 +112,7 @@ function loadCart() {
 
   return clean;
 }
-
+let toastTimer = null;
 function toast(msg) {
   const t = $("toast");
   const dialog = $("dlg");
