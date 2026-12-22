@@ -39,8 +39,9 @@ const guard = fn => async (...args) => {
 };
 
 function show(html) {
-  dlg.innerHTML = html +
-    '<p><button class="ghost" id="dx" type="button">Close</button></p>';
+  dlg.innerHTML =
+    '<button class="nj-dialog-close" id="dx" type="button" aria-label="Close dialog">×</button>' +
+    html;
 
   $("dx").onclick = () => dlg.close();
 
@@ -129,6 +130,11 @@ function authView(title = "Welcome to NJ Shopping Cart") {
         <div class="nj-auth-mark">NJ</div>
         <h2>${esc(title)}</h2>
         <p class="muted">Your shopping experience starts here.</p>
+        <div class="nj-login-offer">
+  <span>EXCLUSIVE SHOPPING OFFER</span>
+  <strong>10% OFF</strong>
+  <p>Use coupon code <b>STUDENT10</b> at checkout.</p>
+</div>
       </div>
 
       <div class="nj-auth-grid">
