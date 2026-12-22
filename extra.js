@@ -659,6 +659,11 @@ $("acct-btn").onclick = guard(async () => {
   await account();
 });
 
+$("orders-btn").onclick = guard(async () => {
+  await refresh();
+  await ordersView();
+});
+
 $("book-btn").onclick = guard(async () => {
   await refresh();
   await bookings();
