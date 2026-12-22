@@ -3494,3 +3494,37 @@ body.cart-open::after {
     font-size: 20px !important;
   }
 }
+
+/* NJ — ACCOUNT LOGOUT AND ORDERS BUTTON */
+
+.nj-logout-button {
+  display: block !important;
+  width: 100% !important;
+  min-height: 48px !important;
+  margin-top: 25px !important;
+  padding: 12px 18px !important;
+  border: 1px solid #dc2626 !important;
+  border-radius: 12px !important;
+  background: #dc2626 !important;
+  color: #ffffff !important;
+  font-size: 14px !important;
+  font-weight: 850 !important;
+  cursor: pointer !important;
+  transition: .2s ease;
+}
+
+.nj-logout-button:hover {
+  background: #b91c1c !important;
+  border-color: #b91c1c !important;
+}
+
+.nj-actions .nj-orders-btn {
+  background: #edf2ff !important;
+  color: #17243b !important;
+  border: 1px solid #d8e1f5 !important;
+}
+
+.nj-actions .nj-orders-btn:hover {
+  background: #dfe8ff !important;
+}
+
