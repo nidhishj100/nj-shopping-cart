@@ -9,7 +9,7 @@
   <meta name="description" content="Discover stationery, desk essentials and everyday products at NJ Shopping Cart.">
   <meta name="theme-color" content="#101426">
 
- <link rel="icon" type="image/png" href="/images/products/nj-logo.png">
+  <link rel="icon" type="image/png" href="/images/products/nj-logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -23,30 +23,39 @@
   <!-- ANNOUNCEMENT -->
   <div class="announcement">
     <span>✦</span>
-    Free delivery on orders above ₹500
-    <span>✦</span>
-    <a href="#shop">Explore collection</a>
+    <strong>Welcome to NJ Shopping Cart</strong>
+    <span>Free delivery on eligible orders</span>
+    <a href="#collection">Shop now →</a>
   </div>
 
-  <!-- HEADER -->
+  <!-- MAIN SHOPPING HEADER -->
   <header class="top nj-header">
 
-  <a class="logo nj-brand" href="#" aria-label="NJ Shopping Cart home">
-  <img class="nj-logo-image" src="/images/products/nj-logo.png" alt="NJ Shopping Cart logo">
-  <span class="nj-brand-copy">
-    <strong>NJ SHOPPING CART</strong>
-    <small>SHOP MORE • LIVE BETTER</small>
-  </span>
-</a>
+    <a class="logo nj-brand" href="#" aria-label="NJ Shopping Cart home">
+      <img class="nj-logo-image"
+           src="/images/products/nj-logo.png"
+           alt="NJ Shopping Cart logo">
+
+      <span class="nj-brand-copy">
+        <strong>NJ SHOPPING CART</strong>
+        <small>SHOP MORE • LIVE BETTER</small>
+      </span>
+    </a>
 
     <label class="sr" for="search">Search products</label>
+
     <div class="nj-search-wrap">
       <span aria-hidden="true">⌕</span>
-      <input id="search" type="search" placeholder="Search your favourites..." maxlength="40">
+      <input
+        id="search"
+        type="search"
+        placeholder="Search products, stationery and more..."
+        maxlength="40">
       <span class="nj-search-hint">SEARCH</span>
     </div>
 
     <nav class="nj-actions" aria-label="Customer navigation">
+
       <button id="acct-btn" type="button" class="nj-account-btn">
         <span>♙</span> Login
       </button>
@@ -55,13 +64,27 @@
         Bookings
       </button>
 
-      <button id="cart-toggle" class="cart-btn nj-cart-btn" type="button" aria-label="Open shopping cart">
+      <button
+        id="cart-toggle"
+        class="cart-btn nj-cart-btn"
+        type="button"
+        aria-label="Open shopping cart">
         <span>Bag</span>
         <b id="count">0</b>
       </button>
+
     </nav>
 
   </header>
+
+  <!-- SECONDARY CATEGORY NAVIGATION -->
+  <nav class="nj-category-nav" aria-label="Main categories">
+    <a href="#collection">Shop All</a>
+    <a href="#collection">Stationery &amp; Paper</a>
+    <a href="#collection">Writing Essentials</a>
+    <a href="#collection">Desk Accessories</a>
+    <a href="#contact">Customer Support</a>
+  </nav>
 
   <!-- MAIN CONTENT -->
   <main id="shop" class="nj-main">
@@ -103,13 +126,16 @@
 
       </div>
 
-  <div class="nj-hero-visual nj-hero-logo" aria-label="NJ Shopping Cart logo">
-  <img src="/images/products/nj-logo.png" alt="NJ Shopping Cart — Shop More, Live Better">
-</div>
+      <div class="nj-hero-visual nj-hero-logo" aria-label="NJ Shopping Cart logo">
+        <img src="/images/products/nj-logo.png"
+             alt="NJ Shopping Cart — Shop More, Live Better">
+      </div>
+
     </section>
 
     <!-- TRUST STRIP -->
     <section class="nj-benefits" aria-label="Shopping benefits">
+
       <div>
         <span>01</span>
         <strong>Easy ordering</strong>
@@ -127,6 +153,7 @@
         <strong>Order tracking</strong>
         <small>Stay updated on delivery</small>
       </div>
+
     </section>
 
     <!-- COLLECTION -->
@@ -145,6 +172,7 @@
       </div>
 
       <div class="toolbar nj-toolbar">
+
         <div id="chips" class="chips" role="group" aria-label="Filter by category"></div>
 
         <label class="sort">
@@ -155,6 +183,7 @@
             <option value="high">Price: high to low</option>
           </select>
         </label>
+
       </div>
 
       <p id="empty" class="empty" hidden>
@@ -167,7 +196,9 @@
 
     <!-- BRAND MESSAGE -->
     <section class="nj-brand-message">
+
       <div class="nj-brand-message-mark">NJ.</div>
+
       <div>
         <span>MORE THAN JUST SHOPPING</span>
         <h2>Good finds. <em>Great experiences.</em></h2>
@@ -176,6 +207,7 @@
           that make everyday life better.
         </p>
       </div>
+
     </section>
 
     <!-- CONTACT -->
@@ -217,6 +249,7 @@
         <span class="nj-section-kicker">YOUR SELECTION</span>
         <h2>Your shopping bag</h2>
       </div>
+
       <button id="cart-close" class="x" type="button" aria-label="Close cart">×</button>
     </div>
 
@@ -285,8 +318,8 @@
   <!-- SCRIPTS -->
   <script src="script.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
- <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-<script src="extra.js"></script>
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <script src="extra.js"></script>
 
 </body>
 </html>
