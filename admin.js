@@ -480,6 +480,48 @@ async function loadDashboard() {
       }
     };
 
+        /* UPDATE CUSTOMER EMAIL */
+
+    root.querySelectorAll("[data-email-customer]").forEach(function(button) {
+      button.onclick = async function() {
+        var id = button.dataset.emailCustomer;
+        var email = prompt("Enter the customer's correct email address:");
+
+        if (!email) return;
+        email = email.trim().toLowerCase();
+
+        if (!confirm("Send a verification code to " + email + "?")) return;
+
+        button.disabled = true;
+
+        try {
+          await api("POST", "admin/customer-email/start", {
+            id: id,
+            email: email
+          });
+
+          var code = prompt("Enter the 6-digit verification code sent to " + email + ":");
+          if (!code) {
+            notify("Verification not completed. The email has not been changed.");
+            button.disabled = false;
+            return;
+          }
+
+          await api("POST", "admin/customer-email/verify", {
+            id: id,
+            code: code.trim()
+          });
+
+          notify("Customer email verified and updated.");
+          currentTab = "customers";
+          await loadDashboard();
+        } catch (e) {
+          notify(e.message);
+          button.disabled = false;
+        }
+      };
+    });
+    
     /* ARCHIVE ORDER */
 
     root.querySelectorAll("[data-archive]").forEach(function(button) {
