@@ -31,8 +31,15 @@ const PRODUCT_IMAGES = {
   "Weekly Planner": "weekly-planner.JPG"
 };
 
-function productImage(name) {
-  const filename = PRODUCT_IMAGES[name];
+function productImage(product) {
+  // Use the image URL entered in the admin panel first.
+  if (product && product.image) {
+    return product.image;
+  }
+
+  // Otherwise use the existing local product image.
+  const filename = PRODUCT_IMAGES[product && product.name];
+
   return filename ? "/images/products/" + filename : null;
 }
 
@@ -234,8 +241,7 @@ function renderCatalogue() {
     art.style.position = "relative";
 
     /* Get the correct image */
-    const imagePath = productImage(p.name);
-
+   const imagePath = productImage(p);
     if (imagePath) {
       const img = el("img");
 
