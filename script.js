@@ -45,8 +45,8 @@ function productImage(product) {
 
 /* ---------- Rules ---------- */
 const RULES = {
-  FREE_DELIVERY_AT: 500,
-  DELIVERY_FEE: 40,
+  FREE_DELIVERY_AT: 0,
+  DELIVERY_FEE: 0,
   COUPON: "STUDENT10",
   COUPON_PERCENT: 10
 };
