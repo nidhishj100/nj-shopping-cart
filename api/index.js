@@ -482,30 +482,73 @@ module.exports = async (req,res) => {
 
     /* REGISTER */
 
+    /* REGISTER */
+
     if (R === "POST /auth/register") {
       const name = str(body.name,60);
       const phone = str(body.phone,10,10);
       const password = str(body.password,100,8);
       const email = validEmail(body.email);
 
-      if (!/^\d{10}$/.test(phone)) throw E(400,"Phone must be 10 digits");
+      if (!/^\d{10}$/.test(phone)) {
+        throw E(400,"Phone must be 10 digits");
+      }
 
-      const id = rid("USR-");
+      // Find an existing account using this email.
+      const existing = await q(
+        `select id,email_verified from users
+         where lower(coalesce(email,''))=lower($1)
+            or lower(coalesce(pending_email,''))=lower($1)
+         order by created desc limit 1`,
+        [email]
+      );
 
-      await q(
-        `insert into users(id,name,phone,pw,email,email_verified)
-         values($1,$2,$3,$4,$5,false)`,
-        [id,name,phone,hash(password),email]
-      ).catch(error => {
-        if (error.code === "23505") throw E(409,"This email address is already registered.");
-        throw error;
-      });
+      let id;
 
-      const headers = [cookie("sess",sign({sub:id,exp:Date.now()+6048e5}),604800)];
+      if (existing.length) {
+        if (existing[0].email_verified) {
+          throw E(409,"This email address is already registered.");
+        }
+
+        // Reuse the incomplete, unverified account.
+        id = existing[0].id;
+
+        await q(
+          `update users
+           set name=$2,phone=$3,pw=$4,email=$5,
+               pending_email=$5,email_code_hash=null,
+               email_code_expires=null,email_code_sent=null,
+               email_code_attempts=0
+           where id=$1`,
+          [id,name,phone,hash(password),email]
+        );
+
+      } else {
+        id = rid("USR-");
+
+        await q(
+          `insert into users(id,name,phone,pw,email,email_verified)
+           values($1,$2,$3,$4,$5,false)`,
+          [id,name,phone,hash(password),email]
+        ).catch(error => {
+          if (error.code === "23505") {
+            throw E(409,"This email address is already registered.");
+          }
+          throw error;
+        });
+      }
+
+      const headers = [
+        cookie("sess",sign({sub:id,exp:Date.now()+6048e5}),604800)
+      ];
+
       await issueCode(id,email);
 
       return send(200,{
-        id:name,name,email,email_verified:false,
+        id:name,
+        name,
+        email,
+        email_verified:false,
         message:"Verification code sent to your email."
       },headers);
     }
