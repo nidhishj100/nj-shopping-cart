@@ -2443,3 +2443,469 @@ select:focus-visible {
     animation: none;
   }
 }
+
+/* =========================================
+   NJ — PREMIUM PRODUCT CARDS
+   ========================================= */
+
+.nj-collection {
+  padding-top: 55px;
+}
+
+.nj-section-heading {
+  margin-bottom: 25px;
+}
+
+.nj-section-heading h2 {
+  color: #101426;
+  font-family: 'Manrope', sans-serif;
+  font-size: clamp(27px, 3vw, 38px);
+  font-weight: 800;
+  letter-spacing: -1.2px;
+}
+
+.nj-section-heading h2 span {
+  color: #526b32;
+}
+
+.nj-section-heading p {
+  color: #788294;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* PRODUCT GRID */
+#grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+
+/* PRODUCT CARD */
+#grid .card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #e8ebf0 !important;
+  border-radius: 17px !important;
+  background: #ffffff !important;
+  box-shadow: 0 4px 15px rgba(16,20,38,.035);
+  transition: transform .22s ease, box-shadow .22s ease;
+}
+
+#grid .card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 14px 30px rgba(16,20,38,.10);
+}
+
+/* PRODUCT IMAGE AREA */
+#grid .art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 215px;
+  height: 215px !important;
+  padding: 17px !important;
+  overflow: hidden;
+  background: #f6f7f9;
+}
+
+#grid .art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: transform .3s ease;
+}
+
+#grid .card:hover .art img {
+  transform: scale(1.055);
+}
+
+/* PRODUCT DETAILS */
+#grid .info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 9px;
+  padding: 16px !important;
+}
+
+#grid .name {
+  min-height: 40px;
+  color: #17243b;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+#grid .price {
+  color: #101426;
+  font-size: 21px;
+  font-weight: 900;
+}
+
+#grid .add {
+  width: 100%;
+  min-height: 41px;
+  margin-top: auto;
+  border: 0 !important;
+  border-radius: 9px !important;
+  background: #101426 !important;
+  color: #ffffff !important;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: .2s ease;
+}
+
+#grid .add:hover {
+  background: #526b32 !important;
+  transform: translateY(-1px);
+}
+
+/* CATEGORY FILTERS */
+#chips {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+#chips button {
+  border: 1px solid #e1e6ed !important;
+  border-radius: 50px !important;
+  background: #ffffff !important;
+  color: #596579 !important;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 9px 15px !important;
+  cursor: pointer;
+}
+
+#chips button:hover,
+#chips button.active {
+  border-color: #101426 !important;
+  background: #101426 !important;
+  color: #ffffff !important;
+}
+
+/* SORT CONTROL */
+.nj-toolbar select {
+  min-height: 40px;
+  padding: 8px 30px 8px 12px;
+  border: 1px solid #e1e6ed;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #17243b;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* TABLET */
+@media (max-width: 1000px) {
+  #grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 15px;
+  }
+
+  #grid .art {
+    height: 190px !important;
+    min-height: 190px;
+  }
+}
+
+/* MOBILE */
+@media (max-width: 650px) {
+  #grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 11px;
+  }
+
+  #grid .art {
+    height: 155px !important;
+    min-height: 155px;
+    padding: 10px !important;
+  }
+
+  #grid .info {
+    padding: 11px !important;
+    gap: 7px;
+  }
+
+  #grid .name {
+    min-height: 36px;
+    font-size: 12px;
+  }
+
+  #grid .price {
+    font-size: 18px;
+  }
+
+  #grid .add {
+    min-height: 38px;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 360px) {
+  #grid {
+    gap: 8px;
+  }
+
+  #grid .art {
+    height: 130px !important;
+    min-height: 130px;
+  }
+
+  #grid .info {
+    padding: 9px !important;
+  }
+}
+
+/* =========================================
+   NJ — PREMIUM SHOPPING CART
+   ========================================= */
+
+.cart {
+  padding: 24px !important;
+  background: #ffffff !important;
+  border: 1px solid #e5e9f0 !important;
+  border-radius: 20px !important;
+  box-shadow: 0 20px 60px rgba(16,20,38,.15) !important;
+}
+
+.cart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #edf0f4;
+}
+
+.cart-head h2 {
+  margin: 5px 0 0;
+  color: #101426;
+  font-family: 'Manrope', sans-serif;
+  font-size: 23px;
+  font-weight: 800;
+}
+
+#cart-close {
+  width: 38px;
+  height: 38px;
+  border: 1px solid #e4e8ef !important;
+  border-radius: 50% !important;
+  background: #ffffff !important;
+  color: #17243b !important;
+  font-size: 23px;
+  cursor: pointer;
+}
+
+#cart-close:hover {
+  background: #101426 !important;
+  color: #ffffff !important;
+}
+
+.cart-empty {
+  padding: 30px 10px;
+  color: #7c8494;
+  font-size: 14px;
+  line-height: 1.7;
+  text-align: center;
+}
+
+#cart-body {
+  margin-top: 18px;
+}
+
+#cart-body table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+#cart-body th {
+  padding: 11px 6px;
+  border-bottom: 1px solid #e8ebf0;
+  color: #8992a1;
+  font-size: 10px;
+  letter-spacing: .7px;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+#cart-body td {
+  padding: 13px 6px;
+  border-bottom: 1px solid #edf0f4;
+  color: #17243b;
+}
+
+#coupon {
+  display: flex;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+#code {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #dce2eb !important;
+  border-radius: 9px !important;
+  background: #ffffff;
+  color: #17243b;
+  font-size: 13px;
+}
+
+#coupon button {
+  padding: 0 16px;
+  border: 0;
+  border-radius: 9px;
+  background: #17243b;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+#coupon button:hover {
+  background: #526b32;
+}
+
+#coupon-msg {
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.sum {
+  margin-top: 20px;
+  padding-top: 15px;
+  border-top: 1px solid #e8ebf0;
+}
+
+.sum dt,
+.sum dd {
+  margin: 0;
+  padding: 6px 0;
+  color: #596579;
+  font-size: 13px;
+}
+
+#checkout {
+  width: 100%;
+  min-height: 49px;
+  margin-top: 20px;
+  border-radius: 11px !important;
+  background: #101426 !important;
+  color: #ffffff !important;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+#checkout:not(:disabled):hover {
+  background: #526b32 !important;
+  transform: translateY(-2px);
+}
+
+#checkout:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+#clear {
+  display: block;
+  margin: 14px auto 0;
+  color: #9b4750;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+#clear:hover {
+  text-decoration: underline;
+}
+
+/* CHECKOUT DIALOG */
+#modal {
+  width: min(500px, calc(100% - 28px));
+  max-width: 500px;
+  padding: 25px;
+  border: 1px solid #e5e9f0;
+  border-radius: 20px;
+  background: #ffffff;
+  color: #17243b;
+  box-shadow: 0 25px 80px rgba(16,20,38,.2);
+}
+
+#modal::backdrop,
+#dlg::backdrop {
+  background: rgba(10,15,28,.62);
+  backdrop-filter: blur(4px);
+}
+
+#modal h2 {
+  color: #101426;
+  font-family: 'Manrope', sans-serif;
+  font-weight: 800;
+}
+
+#modal-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+#modal-table td,
+#modal-table th {
+  padding: 11px 6px;
+  border-bottom: 1px solid #edf0f4;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.modal-actions button {
+  flex: 1;
+  min-height: 44px;
+  border-radius: 10px !important;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+/* MOBILE CART */
+@media (max-width: 600px) {
+  .cart {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
+    padding: 19px !important;
+    border-radius: 20px 20px 0 0 !important;
+  }
+
+  .cart-head h2 {
+    font-size: 20px;
+  }
+
+  #cart-body table {
+    font-size: 11px;
+  }
+
+  #cart-body th {
+    font-size: 9px;
+  }
+
+  #cart-body td {
+    padding: 11px 4px;
+  }
+
+  #modal {
+    padding: 19px;
+  }
+
+  .modal-actions {
+    flex-direction: column;
+  }
+}
