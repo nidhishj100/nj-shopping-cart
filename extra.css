@@ -1835,3 +1835,114 @@ select:focus-visible {
     width: min(100%, 245px);
   }
 }
+/* NJ LOGIN DIALOG — CLOSE BUTTON + OFFER + MOBILE */
+
+#dlg {
+  box-sizing: border-box;
+  max-width: calc(100vw - 20px);
+}
+
+.nj-dialog-close {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: -10px -10px 8px auto;
+  padding: 0;
+  border: 1px solid #e5e9f0;
+  border-radius: 50%;
+  background: #fff;
+  color: #17243b;
+  font-size: 27px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(20, 35, 65, .12);
+}
+
+.nj-dialog-close:hover {
+  background: #142b50;
+  color: #fff;
+}
+
+.nj-login-offer {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 18px auto 5px;
+  padding: 16px 18px;
+  max-width: 430px;
+  border: 1px solid #f0d69b;
+  border-radius: 16px;
+  background: linear-gradient(120deg, #fff8e8, #fffdf7);
+  text-align: center;
+}
+
+.nj-login-offer span {
+  color: #8b641c;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.nj-login-offer strong {
+  color: #142b50;
+  font-size: 29px;
+  line-height: 1.2;
+}
+
+.nj-login-offer p {
+  margin: 0;
+  color: #596579;
+  font-size: 13px;
+}
+
+.nj-login-offer b {
+  color: #a36d0c;
+  letter-spacing: 1px;
+}
+
+@media (max-width: 600px) {
+  #dlg {
+    width: calc(100vw - 16px) !important;
+    max-width: calc(100vw - 16px) !important;
+    max-height: 92vh !important;
+    padding: 16px !important;
+    border-radius: 20px !important;
+  }
+
+  .nj-auth-intro {
+    padding: 5px 2px 18px !important;
+  }
+
+  .nj-auth-grid {
+    grid-template-columns: 1fr !important;
+    gap: 14px !important;
+  }
+
+  .nj-auth-panel {
+    padding: 19px !important;
+    border-radius: 17px !important;
+  }
+
+  .nj-auth-intro h2 {
+    font-size: 24px !important;
+  }
+
+  .nj-login-offer {
+    padding: 13px;
+    margin-top: 14px;
+  }
+
+  .nj-login-offer strong {
+    font-size: 26px;
+  }
+
+  #dlg input,
+  #dlg select {
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+}
