@@ -3309,3 +3309,43 @@ body.cart-open::after {
   background: #101426 !important;
   color: #ffffff !important;
 }
+/* FORCE CART CLOSE BUTTON TO SHOW */
+#cart {
+  position: fixed !important;
+}
+
+#cart .cart-head {
+  position: relative !important;
+  padding-right: 55px !important;
+  min-height: 45px !important;
+}
+
+#cart button#cart-close.x {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  position: absolute !important;
+  top: 0 !important;
+  right: 0 !important;
+  z-index: 99999 !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 42px !important;
+  min-width: 42px !important;
+  height: 42px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 1px solid #dce2eb !important;
+  border-radius: 50% !important;
+  background: #ffffff !important;
+  color: #101426 !important;
+  font-size: 28px !important;
+  line-height: 1 !important;
+  cursor: pointer !important;
+  transform: none !important;
+}
+
+#cart button#cart-close.x:hover {
+  background: #101426 !important;
+  color: #ffffff !important;
+}
