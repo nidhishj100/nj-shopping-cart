@@ -3277,3 +3277,35 @@ body.cart-open::after {
     transition: none !important;
   }
 }
+/* CART CLOSE BUTTON — ALWAYS VISIBLE */
+#cart .cart-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+}
+
+#cart #cart-close {
+  display: grid !important;
+  place-items: center !important;
+  flex: 0 0 40px !important;
+  width: 40px !important;
+  height: 40px !important;
+  padding: 0 !important;
+  margin-left: auto !important;
+  border: 1px solid #dce2eb !important;
+  border-radius: 50% !important;
+  background: #ffffff !important;
+  color: #101426 !important;
+  font-size: 27px !important;
+  line-height: 1 !important;
+  cursor: pointer !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  position: relative !important;
+  z-index: 1002 !important;
+}
+
+#cart #cart-close:hover {
+  background: #101426 !important;
+  color: #ffffff !important;
+}
