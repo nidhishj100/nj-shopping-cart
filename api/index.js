@@ -61,6 +61,8 @@ const init = () => ready ??= (async () => {
       id int primary key,name text,price int check(price>0),
       category text,color text,art text
     )`,
+    `alter table products add column if not exists image text`,
+`alter table products add column if not exists archived boolean not null default false`,
     `create table if not exists orders(
       id text primary key,user_id text,items jsonb,subtotal int,
       discount int,delivery int,total int,method text,utr text,
@@ -442,10 +444,11 @@ module.exports = async (req,res) => {
 
     /* PUBLIC STORE */
 
-    if (R === "GET /products") {
-      return send(200,await q("select * from products order by id"));
-    }
-
+   if (R === "GET /products") {
+  return send(200,await q(
+    "select * from products where archived=false order by id"
+  ));
+}
     if (R === "GET /config") {
       return send(200,{shop:SHOP,upi:UPI});
     }
@@ -1077,29 +1080,101 @@ if (R === "POST /orders") {
 
     /* ADD PRODUCT */
 
-    if (R === "POST /admin/product") {
-      admin();
+ /* PRODUCT MANAGEMENT */
 
-      const price = Number(body.price);
-      if (!Number.isInteger(price) || price < 1) {
-        throw E(400,"Bad price");
-      }
+if (R === "POST /admin/product") {
+  admin();
 
-      await q(
-        `insert into products
-         select coalesce(max(id),0)+1,$1,$2,$3,$4,$5
-         from products`,
-        [
-          str(body.name,60),
-          price,
-          str(body.category,30),
-          /^#[0-9a-f]{6}$/i.test(body.color) ? body.color : "#ffb703",
-          str(body.art || "New",8)
-        ]
-      );
+  const name = str(body.name,60);
+  const category = str(body.category,30);
+  const price = Number(body.price);
+  const color = /^#[0-9a-f]{6}$/i.test(body.color)
+    ? body.color : "#142b50";
+  const art = str(body.art || "NEW",8);
+  const image = optionalText(body.image,1000);
 
-      return send(200,{});
+  if (!name || !category) throw E(400,"Name and category are required");
+  if (!Number.isInteger(price) || price < 1) {
+    throw E(400,"Enter a valid product price");
+  }
+
+  if (image) {
+    try {
+      const url = new URL(image);
+      if (!["http:","https:"].includes(url.protocol)) throw new Error();
+    } catch {
+      throw E(400,"Image must be a valid HTTP or HTTPS URL");
     }
+  }
+
+  await q(
+    `insert into products(id,name,price,category,color,art,image)
+     select coalesce(max(id),0)+1,$1,$2,$3,$4,$5,$6
+     from products`,
+    [name,price,category,color,art,image]
+  );
+
+  return send(200,{success:true});
+}
+
+if (R === "POST /admin/product-update") {
+  admin();
+
+  const id = Number(body.id);
+  const name = str(body.name,60);
+  const category = str(body.category,30);
+  const price = Number(body.price);
+  const image = optionalText(body.image,1000);
+
+  if (!Number.isInteger(id) || id < 1) throw E(400,"Invalid product ID");
+  if (!name || !category) throw E(400,"Name and category are required");
+  if (!Number.isInteger(price) || price < 1) {
+    throw E(400,"Enter a valid price");
+  }
+
+  if (image) {
+    try {
+      const url = new URL(image);
+      if (!["http:","https:"].includes(url.protocol)) throw new Error();
+    } catch {
+      throw E(400,"Invalid product image URL");
+    }
+  }
+
+  const result = await q(
+    `update products
+     set name=$2,price=$3,category=$4,image=$5
+     where id=$1 and archived=false
+     returning id`,
+    [id,name,price,category,image]
+  );
+
+  if (!result.length) throw E(404,"Product not found");
+
+  return send(200,{success:true});
+}
+
+if (R === "POST /admin/product-archive") {
+  admin();
+
+  const id = Number(body.id);
+
+  if (!Number.isInteger(id) || id < 1) {
+    throw E(400,"Invalid product ID");
+  }
+
+  const result = await q(
+    `update products
+     set archived=true
+     where id=$1 and archived=false
+     returning id`,
+    [id]
+  );
+
+  if (!result.length) throw E(404,"Product not found");
+
+  return send(200,{success:true});
+}
 
     throw E(404,"Not found");
 
