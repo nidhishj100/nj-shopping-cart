@@ -553,6 +553,63 @@ async function loadDashboard() {
       };
     }
 
+    /* PRODUCT EDIT AND REMOVE */
+
+    root.querySelectorAll("[data-product-edit]").forEach(function(button) {
+      button.onclick = async function() {
+        var id = Number(button.dataset.productEdit);
+        var product = (adminData.products || []).find(function(p) {
+          return Number(p.id) === id;
+        });
+
+        if (!product) return notify("Product not found.");
+
+        var name = prompt("Product name:", product.name);
+        if (name === null) return;
+
+        var price = prompt("Product price:", product.price);
+        if (price === null) return;
+
+        var category = prompt("Product category:", product.category);
+        if (category === null) return;
+
+        var image = prompt("Product image URL (leave blank for no custom image):", product.image || "");
+        if (image === null) return;
+
+        try {
+          await api("POST", "admin/product-update", {
+            id: id,
+            name: name.trim(),
+            price: Number(price),
+            category: category.trim(),
+            image: image.trim()
+          });
+
+          notify("Product updated successfully!");
+          await loadDashboard();
+        } catch (error) {
+          notify(error.message);
+        }
+      };
+    });
+
+    root.querySelectorAll("[data-product-archive]").forEach(function(button) {
+      button.onclick = async function() {
+        var id = Number(button.dataset.productArchive);
+
+        if (!confirm("Remove this product from the store?")) return;
+
+        try {
+          await api("POST", "admin/product-archive", { id: id });
+
+          notify("Product removed from store.");
+          await loadDashboard();
+        } catch (error) {
+          notify(error.message);
+        }
+      };
+    });
+
     /* TRACKING UPDATE */
 
     root.querySelectorAll(".trackingForm").forEach(function(form) {
