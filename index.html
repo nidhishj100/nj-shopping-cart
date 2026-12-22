@@ -1,79 +1,319 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NJ Shopping Cart</title>
-<meta name="description" content="NJ Shopping Cart: stationery and desk gear. Pay securely with UPI.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231b1740'/%3E%3Ccircle cx='32' cy='32' r='14' fill='%23ffb703'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Sora:wght@600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="extra.css">
-</head>
-<body>
-<div class="banner">Pay securely with UPI. Free delivery on orders of ₹500+.</div>
-<header class="top">
-  <a class="logo" href="#">NJ <span>Shopping Cart</span></a>
-  <label class="sr" for="search">Search products</label>
-  <input id="search" type="search" placeholder="Search notebooks, lamps, pens..." maxlength="40">
-  <div class="navx"><button id="acct-btn" type="button">Login</button><button id="book-btn" type="button">Bookings</button></div>
-  <button id="cart-toggle" class="cart-btn" type="button" aria-label="Open cart">Cart <b id="count">0</b></button>
-</header>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
 
-<div class="layout">
-  <main>
-    <section class="hero">
-      <h1>Gear for a better desk.</h1>
-      <p>Free delivery on orders of ₹500 or more. Use code <b>STUDENT10</b> for 10% off.</p>
-    </section>
-    <div class="toolbar">
-      <div id="chips" class="chips" role="group" aria-label="Filter by category"></div>
-      <label class="sort">Sort
-        <select id="sort"><option value="featured">Featured</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option></select>
-      </label>
+  <title>NJ Shopping Cart | Shop Smarter</title>
+  <meta name="description" content="Discover stationery, desk essentials and everyday products at NJ Shopping Cart.">
+  <meta name="theme-color" content="#101426">
+
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23101426'/%3E%3Ctext x='50%25' y='54%25' text-anchor='middle' font-size='25' font-family='Arial' font-weight='bold' fill='%23d7ff75'%3ENJ%3C/text%3E%3C/svg%3E">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="extra.css">
+</head>
+
+<body>
+
+  <!-- ANNOUNCEMENT -->
+  <div class="announcement">
+    <span>✦</span>
+    Free delivery on orders above ₹500
+    <span>✦</span>
+    <a href="#shop">Explore collection</a>
+  </div>
+
+  <!-- HEADER -->
+  <header class="top nj-header">
+
+    <a class="logo nj-brand" href="#" aria-label="NJ Shopping Cart home">
+      <span class="nj-logo-mark">NJ</span>
+      <span class="nj-brand-copy">
+        <strong>NJ.</strong>
+        <small>SHOPPING CART</small>
+      </span>
+    </a>
+
+    <label class="sr" for="search">Search products</label>
+    <div class="nj-search-wrap">
+      <span aria-hidden="true">⌕</span>
+      <input id="search" type="search" placeholder="Search your favourites..." maxlength="40">
+      <span class="nj-search-hint">SEARCH</span>
     </div>
-    <p id="empty" class="empty" hidden>No products match your search. Try another word or clear the filter.</p>
-    <div id="grid" class="grid"></div>
+
+    <nav class="nj-actions" aria-label="Customer navigation">
+      <button id="acct-btn" type="button" class="nj-account-btn">
+        <span>♙</span> Login
+      </button>
+
+      <button id="book-btn" type="button" class="nj-book-btn">
+        Bookings
+      </button>
+
+      <button id="cart-toggle" class="cart-btn nj-cart-btn" type="button" aria-label="Open shopping cart">
+        <span>Bag</span>
+        <b id="count">0</b>
+      </button>
+    </nav>
+
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main id="shop" class="nj-main">
+
+    <!-- HERO -->
+    <section class="hero nj-hero">
+
+      <div class="nj-hero-content">
+
+        <div class="nj-eyebrow">
+          <span class="nj-live-dot"></span>
+          YOUR EVERYDAY SHOPPING DESTINATION
+        </div>
+
+        <h1>
+          Make room for
+          <span>better things.</span>
+        </h1>
+
+        <p>
+          Thoughtful essentials. Everyday favourites.
+          A shopping experience made for you.
+        </p>
+
+        <div class="nj-hero-actions">
+          <a href="#collection" class="nj-shop-cta">
+            Explore Collection <span>↗</span>
+          </a>
+
+          <span class="nj-hero-note">
+            Simple shopping. Better living.
+          </span>
+        </div>
+
+        <div class="nj-hero-bottom">
+          <span>CURATED FOR EVERYDAY LIFE</span>
+          <span>01 — NJ COLLECTION</span>
+        </div>
+
+      </div>
+
+      <div class="nj-hero-visual" aria-hidden="true">
+        <div class="nj-orbit nj-orbit-one"></div>
+        <div class="nj-orbit nj-orbit-two"></div>
+
+        <div class="nj-hero-glow"></div>
+
+        <div class="nj-hero-symbol">
+          <span>NJ</span>
+          <small>THE EVERYDAY EDIT</small>
+        </div>
+
+        <div class="nj-float-card nj-float-top">
+          <span>✦</span>
+          <div>
+            <strong>Curated picks</strong>
+            <small>Made for everyday</small>
+          </div>
+        </div>
+
+        <div class="nj-float-card nj-float-bottom">
+          <span>₹</span>
+          <div>
+            <strong>Easy shopping</strong>
+            <small>Secure UPI payments</small>
+          </div>
+        </div>
+
+        <div class="nj-hero-index">NJ / 2026</div>
+      </div>
+
+    </section>
+
+    <!-- TRUST STRIP -->
+    <section class="nj-benefits" aria-label="Shopping benefits">
+      <div>
+        <span>01</span>
+        <strong>Easy ordering</strong>
+        <small>Simple shopping experience</small>
+      </div>
+
+      <div>
+        <span>02</span>
+        <strong>Secure payments</strong>
+        <small>UPI and store balance</small>
+      </div>
+
+      <div>
+        <span>03</span>
+        <strong>Order tracking</strong>
+        <small>Stay updated on delivery</small>
+      </div>
+    </section>
+
+    <!-- COLLECTION -->
+    <section id="collection" class="nj-collection">
+
+      <div class="nj-section-heading">
+        <div>
+          <span class="nj-section-kicker">THE NJ SELECTION</span>
+          <h2>Find your <span>favourites.</span></h2>
+          <p>Explore our collection of useful everyday essentials.</p>
+        </div>
+
+        <div class="nj-collection-number">
+          COLLECTION <strong>01</strong>
+        </div>
+      </div>
+
+      <div class="toolbar nj-toolbar">
+        <div id="chips" class="chips" role="group" aria-label="Filter by category"></div>
+
+        <label class="sort">
+          Sort by
+          <select id="sort">
+            <option value="featured">Featured</option>
+            <option value="low">Price: low to high</option>
+            <option value="high">Price: high to low</option>
+          </select>
+        </label>
+      </div>
+
+      <p id="empty" class="empty" hidden>
+        No products match your search. Try another word or clear the filter.
+      </p>
+
+      <div id="grid" class="grid"></div>
+
+    </section>
+
+    <!-- BRAND MESSAGE -->
+    <section class="nj-brand-message">
+      <div class="nj-brand-message-mark">NJ.</div>
+      <div>
+        <span>MORE THAN JUST SHOPPING</span>
+        <h2>Good finds. <em>Great experiences.</em></h2>
+        <p>
+          Welcome to NJ Shopping Cart — a place for the little things
+          that make everyday life better.
+        </p>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section id="contact" class="nj-contact">
+
+      <div class="nj-contact-intro">
+        <span class="nj-section-kicker">WE ARE HERE FOR YOU</span>
+        <h2>Let's talk.</h2>
+        <p>Questions about products, orders or deliveries? Get in touch.</p>
+      </div>
+
+      <div class="nj-contact-grid">
+
+        <a class="nj-contact-card" href="mailto:1ieeepaper@gmail.com">
+          <span class="nj-contact-icon">✉</span>
+          <span class="nj-contact-label">EMAIL SUPPORT</span>
+          <strong>1ieeepaper@gmail.com</strong>
+          <small>Send us an email ↗</small>
+        </a>
+
+        <a class="nj-contact-card" href="tel:+916282350214">
+          <span class="nj-contact-icon">☎</span>
+          <span class="nj-contact-label">PHONE SUPPORT</span>
+          <strong>+91 6282350214</strong>
+          <small>Call customer support ↗</small>
+        </a>
+
+      </div>
+
+    </section>
+
   </main>
 
+  <!-- CART -->
   <aside id="cart" class="cart" aria-label="Shopping cart">
-    <div class="cart-head"><h2>Your cart</h2><button id="cart-close" class="x" type="button" aria-label="Close cart">×</button></div>
-    <p id="cart-empty" class="cart-empty">Your cart is empty. Add something from the shop.</p>
+
+    <div class="cart-head">
+      <div>
+        <span class="nj-section-kicker">YOUR SELECTION</span>
+        <h2>Your shopping bag</h2>
+      </div>
+      <button id="cart-close" class="x" type="button" aria-label="Close cart">×</button>
+    </div>
+
+    <p id="cart-empty" class="cart-empty">
+      Your bag is waiting. Discover something you love.
+    </p>
+
     <div id="cart-body" hidden>
+
       <table>
-        <thead><tr><th scope="col">Item</th><th scope="col">Qty</th><th scope="col">Total</th></tr></thead>
+        <thead>
+          <tr>
+            <th scope="col">Item</th>
+            <th scope="col">Qty</th>
+            <th scope="col">Total</th>
+          </tr>
+        </thead>
         <tbody id="rows"></tbody>
       </table>
+
       <form id="coupon" class="coupon">
         <label class="sr" for="code">Coupon code</label>
         <input id="code" placeholder="Coupon code" maxlength="20">
         <button type="submit">Apply</button>
       </form>
+
       <p id="coupon-msg" class="coupon-msg"></p>
       <dl class="sum" id="sum"></dl>
+
     </div>
-    <button id="checkout" class="primary" type="button" disabled>Checkout</button>
-    <button id="clear" class="link" type="button" hidden>Empty cart</button>
+
+    <button id="checkout" class="primary" type="button" disabled>
+      Continue to checkout →
+    </button>
+
+    <button id="clear" class="link" type="button" hidden>
+      Empty shopping bag
+    </button>
+
   </aside>
-</div>
 
-<dialog id="modal" aria-labelledby="modal-title">
-  <div class="demo-tag">Demonstration only: no payment is taken and no card details are asked.</div>
-  <h2 id="modal-title">Order preview</h2>
-  <table id="modal-table"></table>
-  <dl class="sum" id="modal-sum"></dl>
-  <div class="modal-actions">
-    <button id="modal-back" type="button" class="ghost">Back to cart</button>
-    <button id="modal-place" type="button" class="primary">Place demo order</button>
-  </div>
-</dialog>
+  <!-- CHECKOUT PREVIEW -->
+  <dialog id="modal" aria-labelledby="modal-title">
 
-<dialog id="dlg" class="box"></dialog>
-<div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="script.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="extra.js"></script>
+    <div class="demo-tag">
+      Demonstration only: no payment is taken and no card details are asked.
+    </div>
+
+    <h2 id="modal-title">Order preview</h2>
+    <table id="modal-table"></table>
+    <dl class="sum" id="modal-sum"></dl>
+
+    <div class="modal-actions">
+      <button id="modal-back" type="button" class="ghost">Back to cart</button>
+      <button id="modal-place" type="button" class="primary">Place demo order</button>
+    </div>
+
+  </dialog>
+
+  <!-- CUSTOMER ACCOUNT / CHECKOUT DIALOG -->
+  <dialog id="dlg" class="box"></dialog>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- SCRIPTS -->
+  <script src="script.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="extra.js"></script>
+
 </body>
 </html>
