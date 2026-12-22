@@ -747,7 +747,7 @@ if (R === "POST /orders") {
   }
 
   const discount = body.coupon ? Math.round(subtotal * 0.1) : 0;
-  const delivery = subtotal < 500 ? 40 : 0;
+ const delivery = 0;
   const total = subtotal - discount + delivery;
   const orderId = rid("ORD-");
   const items = JSON.stringify(body.items);
