@@ -3528,3 +3528,24 @@ body.cart-open::after {
   background: #dfe8ff !important;
 }
 
+/* FIX — ADD TO CART NOTIFICATION ON DESKTOP AND MOBILE */
+
+#toast.toast {
+  position: fixed !important;
+  left: 50% !important;
+  bottom: 28px !important;
+  z-index: 100000 !important;
+  display: block !important;
+  visibility: visible !important;
+  max-width: min(420px, 90vw) !important;
+  opacity: 0 !important;
+  transform: translate(-50%, 20px) !important;
+  pointer-events: none !important;
+}
+
+#toast.toast.show {
+  visibility: visible !important;
+  opacity: 1 !important;
+  transform: translate(-50%, 0) !important;
+}
+
