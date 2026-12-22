@@ -645,7 +645,9 @@ checkoutClone.onclick = guard(async () => {
       toast(message);
     });
 
-    razorpay.open();
+   if (dlg.open) dlg.close();
+
+razorpay.open();
   });
 
   $("pu").onclick = guard(async () => {
