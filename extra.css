@@ -1946,3 +1946,312 @@ select:focus-visible {
     box-sizing: border-box;
   }
 }
+
+/* =========================================
+   NJ SHOPPING CART — AMAZON-INSPIRED HEADER
+   ========================================= */
+
+/* ANNOUNCEMENT BAR */
+.announcement {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 10px 16px;
+  background: #101426;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .2px;
+}
+
+.announcement strong {
+  color: #d7ff75;
+}
+
+.announcement a {
+  color: #d7ff75;
+  text-decoration: none;
+  font-weight: 800;
+}
+
+.announcement a:hover {
+  text-decoration: underline;
+}
+
+/* MAIN HEADER */
+.nj-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  padding: 16px clamp(18px, 4vw, 55px) !important;
+  background: #ffffff;
+  border-bottom: 1px solid #e8ebf0;
+  box-shadow: 0 4px 15px rgba(16, 20, 38, .045);
+}
+
+.nj-brand {
+  flex-shrink: 0;
+  gap: 10px;
+  text-decoration: none;
+}
+
+.nj-logo-image {
+  width: 52px;
+  height: 52px;
+  flex-basis: 52px;
+}
+
+.nj-brand-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nj-brand-copy strong {
+  color: #101426;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: -.4px;
+}
+
+.nj-brand-copy small {
+  color: #7c8494;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+}
+
+/* SEARCH BAR */
+.nj-search-wrap {
+  display: flex;
+  align-items: center;
+  flex: 1 1 380px;
+  max-width: 650px;
+  min-width: 150px;
+  height: 48px;
+  padding: 0 15px;
+  gap: 10px;
+  border: 1px solid #dce1e9;
+  border-radius: 12px;
+  background: #f6f7f9;
+  transition: .2s ease;
+}
+
+.nj-search-wrap:focus-within {
+  border-color: #101426;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(16, 20, 38, .07);
+}
+
+.nj-search-wrap > span:first-child {
+  color: #697386;
+  font-size: 25px;
+}
+
+.nj-search-wrap input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0 !important;
+  outline: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #101426;
+  font-size: 14px;
+}
+
+.nj-search-hint {
+  color: #9299a7;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+/* ACCOUNT / BOOKINGS / CART */
+.nj-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.nj-actions button {
+  min-height: 42px;
+  padding: 10px 13px !important;
+  border: 1px solid #e3e7ed !important;
+  border-radius: 10px !important;
+  background: #ffffff !important;
+  color: #17243b !important;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.nj-actions button:hover {
+  border-color: #101426 !important;
+  background: #f4f6f9 !important;
+  transform: translateY(-1px);
+}
+
+.nj-actions .nj-cart-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #101426 !important;
+  border-color: #101426 !important;
+  color: #ffffff !important;
+}
+
+.nj-actions .nj-cart-btn b {
+  display: grid;
+  place-items: center;
+  min-width: 21px;
+  height: 21px;
+  padding: 0 5px;
+  border-radius: 50px;
+  background: #d7ff75;
+  color: #101426;
+  font-size: 11px;
+}
+
+/* CATEGORY NAVIGATION */
+.nj-category-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: 0 20px;
+  min-height: 47px;
+  background: #17243b;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.nj-category-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.nj-category-nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 47px;
+  padding: 0 20px;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  border-bottom: 3px solid transparent;
+  transition: .2s ease;
+}
+
+.nj-category-nav a:hover {
+  color: #d7ff75;
+  border-bottom-color: #d7ff75;
+  background: rgba(255,255,255,.05);
+}
+
+/* TABLET */
+@media (max-width: 1000px) {
+  .nj-header {
+    flex-wrap: wrap;
+    gap: 13px;
+  }
+
+  .nj-search-wrap {
+    order: 3;
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+
+  .nj-actions {
+    margin-left: auto;
+  }
+
+  .nj-category-nav {
+    justify-content: flex-start;
+  }
+}
+
+/* MOBILE */
+@media (max-width: 600px) {
+  .announcement {
+    gap: 6px 9px;
+    padding: 9px 8px;
+    font-size: 10px;
+  }
+
+  .nj-header {
+    padding: 12px 13px !important;
+    gap: 12px;
+  }
+
+  .nj-logo-image {
+    width: 43px;
+    height: 43px;
+    flex-basis: 43px;
+  }
+
+  .nj-brand-copy strong {
+    font-size: 12px;
+  }
+
+  .nj-brand-copy small {
+    font-size: 8px;
+  }
+
+  .nj-actions {
+    gap: 5px;
+  }
+
+  .nj-actions button {
+    min-height: 36px;
+    padding: 8px 9px !important;
+    font-size: 11px;
+  }
+
+  .nj-search-wrap {
+    height: 44px;
+    flex-basis: 100%;
+  }
+
+  .nj-search-wrap input {
+    font-size: 13px;
+  }
+
+  .nj-search-hint {
+    display: none;
+  }
+
+  .nj-category-nav {
+    justify-content: flex-start;
+    padding: 0 5px;
+    min-height: 43px;
+  }
+
+  .nj-category-nav a {
+    min-height: 43px;
+    padding: 0 13px;
+    font-size: 11px;
+  }
+}
+
+/* VERY SMALL PHONES */
+@media (max-width: 380px) {
+  .nj-brand-copy strong {
+    font-size: 10px;
+  }
+
+  .nj-actions button {
+    padding: 7px !important;
+    font-size: 10px;
+  }
+
+  .nj-category-nav a {
+    padding: 0 11px;
+  }
+}
