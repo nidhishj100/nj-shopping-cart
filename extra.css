@@ -3075,3 +3075,137 @@ select:focus-visible {
     width: 100%;
   }
 }
+
+/* =========================================
+   NJ — PREMIUM PROFESSIONAL FOOTER
+   ========================================= */
+
+.nj-footer {
+  margin-top: 55px;
+  padding: 55px 7% 20px;
+  background: #101426;
+  color: #ffffff;
+}
+
+.nj-footer-main {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1.2fr 1.2fr;
+  gap: 38px;
+  max-width: 1250px;
+  margin: 0 auto;
+}
+
+.nj-footer-logo {
+  display: inline-block;
+  margin-bottom: 15px;
+  color: #ffffff;
+  font-size: 38px;
+  font-weight: 900;
+  letter-spacing: -2px;
+  text-decoration: none;
+}
+
+.nj-footer-logo span,
+.nj-footer-bottom strong {
+  color: #b8d47b;
+}
+
+.nj-footer-brand h3 {
+  margin: 0 0 12px;
+  color: #ffffff;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.nj-footer-brand p,
+.nj-footer-links p {
+  max-width: 280px;
+  color: #aeb6c7;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.nj-footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 13px;
+}
+
+.nj-footer-links h4 {
+  margin: 8px 0 8px;
+  color: #b8d47b;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+}
+
+.nj-footer-links a {
+  color: #c8ceda;
+  font-size: 13px;
+  text-decoration: none;
+  transition: color .2s ease, transform .2s ease;
+}
+
+.nj-footer-links a:hover {
+  color: #b8d47b;
+  transform: translateX(4px);
+}
+
+.nj-footer-bottom {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  max-width: 1250px;
+  margin: 42px auto 0;
+  padding-top: 20px;
+  border-top: 1px solid rgba(255,255,255,.13);
+  color: #929bad;
+  font-size: 11px;
+}
+
+/* FOOTER — TABLET */
+@media (max-width: 850px) {
+  .nj-footer-main {
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+  }
+}
+
+/* FOOTER — MOBILE */
+@media (max-width: 520px) {
+  .nj-footer {
+    margin-top: 35px;
+    padding: 38px 22px 18px;
+  }
+
+  .nj-footer-main {
+    grid-template-columns: 1fr 1fr;
+    gap: 27px 18px;
+  }
+
+  .nj-footer-brand {
+    grid-column: 1 / -1;
+  }
+
+  .nj-footer-brand p {
+    max-width: 100%;
+  }
+
+  .nj-footer-links h4 {
+    font-size: 10px;
+  }
+
+  .nj-footer-links a,
+  .nj-footer-links p {
+    font-size: 11px;
+    overflow-wrap: anywhere;
+  }
+
+  .nj-footer-bottom {
+    flex-direction: column;
+    gap: 9px;
+    margin-top: 30px;
+    font-size: 10px;
+  }
+}
