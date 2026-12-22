@@ -384,21 +384,32 @@ function buildSections(data) {
     })
   );
 
-  sections.products =
+    sections.products =
     '<h2>Product Management</h2>' +
-    '<p class="muted">Add a new product to your store.</p>' +
+    '<p class="muted">Add, edit and archive products in your store.</p>' +
+
     '<form id="productForm" class="product-form">' +
       '<input name="name" placeholder="Product name" required>' +
       '<input name="price" type="number" min="1" placeholder="Price in ₹" required>' +
       '<input name="category" placeholder="Category" required>' +
       '<input name="art" maxlength="8" placeholder="Short label">' +
       '<input name="color" type="color" value="#ffb703">' +
+      '<input name="image" type="url" placeholder="Product image URL (optional)">' +
       '<button class="primary" type="submit">+ ADD PRODUCT</button>' +
     '</form>' +
+
+    '<h3>Available Products</h3>' +
+
     makeTable(
-      ["Product", "Category", "Price"],
+      ["Product", "Category", "Price", "Actions"],
       products.map(function(p) {
-        return [escapeHTML(p.name), escapeHTML(p.category), money(p.price)];
+        return [
+          escapeHTML(p.name),
+          escapeHTML(p.category),
+          money(p.price),
+          '<button type="button" class="primary" data-product-edit="' + Number(p.id) + '">EDIT</button> ' +
+          '<button type="button" class="danger" data-product-archive="' + Number(p.id) + '">REMOVE</button>'
+        ];
       })
     );
 
