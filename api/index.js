@@ -1066,11 +1066,21 @@ if (R === "POST /razorpay/verify-payment") {
     [orderId,"Payment verified","Razorpay payment captured successfully"]
   );
 
-  return send(200,{
-    verified:true,
-    order_id:orderId,
-    message:"Payment verified successfully"
-  });
+  let emailSent = false;
+
+try {
+  const mailResult = await sendPaidOrderConfirmation(orderId);
+  emailSent = !!mailResult.sent;
+} catch (error) {
+  console.error("Order confirmation email failed:", error.message);
+}
+
+return send(200,{
+  verified: true,
+  order_id: orderId,
+  email_sent: emailSent,
+  message: "Payment verified successfully"
+});
 }
     /* CUSTOMER ORDER HISTORY */
 
