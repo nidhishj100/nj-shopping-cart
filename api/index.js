@@ -78,6 +78,7 @@ const init = () => ready ??= (async () => {
     `alter table orders add column if not exists archived boolean not null default false`,
     `alter table orders add column if not exists razorpay_order_id text`,
 `alter table orders add column if not exists razorpay_payment_id text`,
+    `alter table orders add column if not exists confirmation_email_sent boolean not null default false`,
     `create table if not exists order_tracking(
       id bigserial primary key,order_id text not null,
       status text not null,note text,created timestamptz default now()
