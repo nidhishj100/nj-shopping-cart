@@ -1109,6 +1109,104 @@ if (R === "POST /razorpay/verify-payment") {
       ));
     }
 
+    /* ADMIN — CUSTOMER EMAIL UPDATE AND VERIFICATION */
+
+if (R === "POST /admin/customer-email/start") {
+  admin();
+
+  const id = str(body.id, 30);
+  const email = validEmail(body.email);
+
+  const customer = await q(
+    "select id from users where id=$1",
+    [id]
+  );
+
+  if (!customer.length) throw E(404, "Customer not found");
+
+  const duplicate = await q(
+    `select id from users
+     where id<>$2
+     and (
+       lower(coalesce(email,''))=lower($1)
+       or lower(coalesce(pending_email,''))=lower($1)
+     )`,
+    [email, id]
+  );
+
+  if (duplicate.length) {
+    throw E(409, "This email is already linked to another account.");
+  }
+
+  await issueCode(id, email);
+
+  return send(200, {
+    success: true,
+    message: "Verification code sent to the new email address."
+  });
+}
+
+if (R === "POST /admin/customer-email/verify") {
+  admin();
+
+  const id = str(body.id, 30);
+  const code = String(body.code || "").trim();
+
+  if (!/^\\d{6}$/.test(code)) {
+    throw E(400, "Enter the 6-digit verification code.");
+  }
+
+  const rows = await q(
+    `select pending_email,email_code_hash,
+            email_code_expires,email_code_attempts
+     from users where id=$1`,
+    [id]
+  );
+
+  const user = rows[0];
+
+  if (!user || !user.pending_email || !user.email_code_hash) {
+    throw E(400, "Request a verification code first.");
+  }
+
+  if (user.email_code_attempts >= 5) {
+    throw E(429, "Too many incorrect codes. Request a new one.");
+  }
+
+  if (
+    !user.email_code_expires ||
+    new Date(user.email_code_expires).getTime() < Date.now()
+  ) {
+    throw E(410, "Verification code expired. Request a new one.");
+  }
+
+  if (user.email_code_hash !== codeHash(id, code)) {
+    await q(
+      "update users set email_code_attempts=email_code_attempts+1 where id=$1",
+      [id]
+    );
+    throw E(400, "Incorrect verification code.");
+  }
+
+  await q(
+    `update users
+     set email=pending_email,
+         pending_email=null,
+         email_verified=true,
+         email_code_hash=null,
+         email_code_expires=null,
+         email_code_sent=null,
+         email_code_attempts=0
+     where id=$1`,
+    [id]
+  );
+
+  return send(200, {
+    success: true,
+    message: "Customer email verified successfully."
+  });
+}
+    
     /* OWNER DASHBOARD */
 
     if (R === "GET /admin/all") {
