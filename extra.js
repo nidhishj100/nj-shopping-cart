@@ -544,6 +544,8 @@ async function bookings() {
 
 /* CHECKOUT */
 
+/* CHECKOUT */
+
 const checkout = $("checkout");
 const checkoutClone = checkout.cloneNode(true);
 checkout.replaceWith(checkoutClone);
@@ -559,12 +561,92 @@ checkoutClone.onclick = guard(async () => {
     <h2>Pay ${money(totalData.total)}</h2>
     <p class="muted">Deposit balance: ${money(ME.wallet)}</p>
 
-    <button class="primary" id="pu" type="button">Pay with UPI</button>
+    <button class="primary" id="pr" type="button"
+      ${CFG.razorpayKeyId ? "" : "disabled"}>
+      Pay by Card / Net Banking / UPI
+    </button>
+
+    <button class="ghost" id="pu" type="button">Pay with UPI</button>
+
     <button class="ghost" id="pw" type="button"
       ${ME.wallet < totalData.total ? "disabled" : ""}>
       Pay from Deposit
     </button>
   `);
+
+  $("pr").onclick = guard(async () => {
+    if (!window.Razorpay) {
+      throw new Error("Payment system could not load. Please refresh.");
+    }
+
+    if (!CFG.razorpayKeyId) {
+      throw new Error("Online payment is not configured.");
+    }
+
+    const order = await api("POST", "/orders", {
+      items: cart,
+      coupon: couponOn,
+      method: "razorpay"
+    });
+
+    const options = {
+      key: order.key_id,
+      amount: order.amount,
+      currency: order.currency,
+      name: CFG.shop,
+      description: "NJ Shopping Cart Order",
+      order_id: order.razorpay_order_id,
+
+      handler: async function (response) {
+        try {
+          const result = await api(
+            "POST",
+            "/razorpay/verify-payment",
+            {
+              id: order.id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_signature: response.razorpay_signature
+            }
+          );
+
+          if (!result.verified) {
+            throw new Error("Payment verification was unsuccessful.");
+          }
+
+          clearCart();
+          await refresh();
+          dlg.close();
+          toast("Payment successful! Order confirmed.");
+        } catch (error) {
+          toast(error.message || "Payment received, but verification is pending. Contact support.");
+        }
+      },
+
+      modal: {
+        ondismiss: function () {
+          toast("Payment window closed. Your order is still pending.");
+        }
+      },
+
+      theme: {
+        color: "#111827"
+      }
+    };
+
+    const razorpay = new Razorpay(options);
+
+    razorpay.on("payment.failed", function (response) {
+      const message =
+        response.error && response.error.description
+          ? response.error.description
+          : "Payment failed. Please try again.";
+
+      toast(message);
+    });
+
+    razorpay.open();
+  });
 
   $("pu").onclick = guard(async () => {
     const order = await api("POST", "/orders", {
