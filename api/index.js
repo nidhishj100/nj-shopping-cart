@@ -1325,45 +1325,82 @@ if (R === "POST /admin/customer-email/verify") {
 
     /* CONFIRM / REJECT */
 
-    if (R === "POST /admin/confirm") {
-      admin();
+  /* CONFIRM / REJECT */
 
-      const type = ["orders","bookings","deposits"].includes(body.type)
-        ? body.type : null;
+if (R === "POST /admin/confirm") {
+  admin();
 
-      const id = str(body.id,20);
-      if (!type) throw E(400,"Invalid type");
+  const type = ["orders","bookings","deposits"].includes(body.type)
+    ? body.type : null;
 
-      let result;
+  const id = str(body.id,20);
 
-      if (type === "deposits" && body.ok) {
-        result = await q(
-          `with d as (
-            update deposits set status='credited'
-            where id=$1 and status='pending'
-            returning user_id,amount
-          )
-          update users set wallet=users.wallet+d.amount
-          from d where users.id=d.user_id
-          returning users.id`,
-          [id]
-        );
-      } else {
-        const nextStatus = body.ok
-          ? {orders:"paid",bookings:"confirmed"}[type]
-          : "rejected";
+  if (!type) throw E(400,"Invalid type");
 
-        result = await q(
-          `update ${type} set status=$2
-           where id=$1 and status='pending'
-           returning id`,
-          [id,nextStatus]
-        );
-      }
+  // Razorpay orders must be verified by Razorpay.
+  if (type === "orders" && body.ok) {
+    const orderRows = await q(
+      "select method from orders where id=$1 and status='pending'",
+      [id]
+    );
 
-      if (!result.length) throw E(409,"Already processed");
-      return send(200,{});
+    if (!orderRows.length) throw E(409,"Order already processed");
+
+    if (orderRows[0].method !== "upi") {
+      throw E(400,"Only UPI orders can be approved manually. Razorpay payments must be verified by Razorpay.");
     }
+  }
+
+  let result;
+
+  if (type === "deposits" && body.ok) {
+    result = await q(
+      `with d as (
+        update deposits set status='credited'
+        where id=$1 and status='pending'
+        returning user_id,amount
+      )
+      update users set wallet=users.wallet+d.amount
+      from d where users.id=d.user_id
+      returning users.id`,
+      [id]
+    );
+  } else {
+    const nextStatus = body.ok
+      ? {orders:"paid",bookings:"confirmed"}[type]
+      : "rejected";
+
+    result = await q(
+      `update ${type} set status=$2
+       where id=$1 and status='pending'
+       returning id`,
+      [id,nextStatus]
+    );
+  }
+
+  if (!result.length) throw E(409,"Already processed");
+
+  let emailSent = false;
+
+  if (type === "orders" && body.ok) {
+    try {
+      const mailResult = await sendPaidOrderConfirmation(id);
+      emailSent = !!mailResult.sent;
+    } catch (error) {
+      console.error("Order confirmation email failed:",error.message);
+    }
+  }
+
+  return send(200,{
+    success:true,
+    email_sent:emailSent,
+    message: type === "orders" && body.ok
+      ? emailSent
+        ? "UPI order approved. Confirmation email sent."
+        : "UPI order approved, but confirmation email was not sent."
+      : "Updated successfully."
+  });
+}
 
     /* DELIVERY TRACKING + AUTOMATIC CUSTOMER EMAIL */
 
