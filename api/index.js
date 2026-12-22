@@ -474,25 +474,32 @@ if (R === "GET /products") {
   return send(200,products);
 }
 
+
 /* CUSTOMER DETAILS */
-    if (R === "GET /me") {
-      if (!session) return send(200,{admin:isAdmin});
+if (R === "GET /me") {
+  if (!session) return send(200, { admin: isAdmin });
 
-      const rows = await q(
-        `select id,name,wallet,email,email_verified,pending_email
-         from users where id=$1`,
-        [session.sub]
-      );
+  const rows = await q(
+    `select id,name,phone,wallet,email,email_verified,pending_email
+     from users where id=$1`,
+    [session.sub]
+  );
 
-      const user = rows[0];
-      if (!user) return send(200,{admin:isAdmin});
+  const user = rows[0];
+  if (!user) return send(200, { admin: isAdmin });
 
-      return send(200,{
-        id:user.name,name:user.name,wallet:user.wallet,
-        email:user.email,pending_email:user.pending_email,
-        email_verified:user.email_verified,admin:isAdmin
-      });
-    }
+  return send(200, {
+    id: user.id,
+    name: user.name,
+    phone: user.phone,
+    wallet: user.wallet,
+    email: user.email || user.pending_email,
+    pending_email: user.pending_email,
+    email_verified: user.email_verified,
+    admin: isAdmin
+  });
+}
+
 
     /* REGISTER */
 
