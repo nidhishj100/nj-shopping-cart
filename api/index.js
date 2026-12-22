@@ -1,11 +1,10 @@
-// NJ SHOPPING CART - SECURE BACKEND
-// Existing customer IDs and records are preserved.
-// Customer-facing User ID = customer name.
-// Internal account ID remains USR-... for secure database linking.
 
 "use strict";
 
+/* NJ SHOPPING CART — SECURE BACKEND */
+
 const crypto = require("crypto");
+const nodemailer = require("nodemailer");
 const { neon } = require("@neondatabase/serverless");
 
 const sql = neon(process.env.DATABASE_URL || process.env.POSTGRES_URL);
@@ -14,28 +13,20 @@ const q = (text, params = []) => sql.query(text, params);
 const {
   SESSION_SECRET: SECRET,
   ADMIN_USER,
-  ADMIN_PASSWORD
+  ADMIN_PASSWORD,
+  MAIL_USER,
+  MAIL_APP_PASSWORD,
+  MAIL_FROM
 } = process.env;
 
 const UPI = process.env.UPI_ID || "nidhishj100@oksbi";
 const SHOP = "NJ Shopping Cart";
 
-const E = (code, message) => Object.assign(new Error(message), { code });
+const E = (code, message) =>
+  Object.assign(new Error(message), { code });
+
 const rid = prefix =>
   prefix + crypto.randomBytes(4).toString("hex").toUpperCase();
-
-const SEED = [
-  [1, "Dot-grid Notebook", 120, "Paper", "#ffb703", "Aa"],
-  [2, "Gel Pen Pack", 80, "Writing", "#2ec4b6", "Pen"],
-  [3, "Desk Lamp", 650, "Desk", "#ff8fa3", "Lux"],
-  [4, "Sticky Notes", 60, "Paper", "#c3f0ca", "Note"],
-  [5, "Highlighter Set", 150, "Writing", "#ffd6a5", "Hi"],
-  [6, "Laptop Stand", 899, "Desk", "#a0c4ff", "Up"],
-  [7, "Cable Organiser", 199, "Desk", "#bdb2ff", "Tidy"],
-  [8, "Zip Pencil Case", 249, "Carry", "#ffc6ff", "Zip"],
-  [9, "Canvas Tote Bag", 349, "Carry", "#fdffb6", "Tote"],
-  [10, "Weekly Planner", 299, "Paper", "#9bf6ff", "7d"]
-];
 
 const DELIVERY_STATUSES = [
   "Order placed",
@@ -58,6 +49,17 @@ const init = () => ready ??= (async () => {
       wallet int not null default 0 check(wallet>=0),
       created timestamptz default now()
     )`,
+
+    `alter table users add column if not exists email text`,
+    `alter table users add column if not exists email_verified boolean not null default false`,
+    `alter table users add column if not exists pending_email text`,
+    `alter table users add column if not exists email_code_hash text`,
+    `alter table users add column if not exists email_code_expires timestamptz`,
+    `alter table users add column if not exists email_code_sent timestamptz`,
+    `alter table users add column if not exists email_code_attempts int not null default 0`,
+
+    `create unique index if not exists users_email_unique
+      on users(lower(email)) where email is not null`,
 
     `create table if not exists products(
       id int primary key,
@@ -82,20 +84,12 @@ const init = () => ready ??= (async () => {
       created timestamptz default now()
     )`,
 
-    `alter table orders
-      add column if not exists delivery_status text default 'Order placed'`,
-
-    `alter table orders
-      add column if not exists courier text`,
-
-    `alter table orders
-      add column if not exists tracking_number text`,
-
-    `alter table orders
-      add column if not exists tracking_url text`,
-
-    `alter table orders
-      add column if not exists estimated_delivery date`,
+    `alter table orders add column if not exists delivery_status text default 'Order placed'`,
+    `alter table orders add column if not exists courier text`,
+    `alter table orders add column if not exists tracking_number text`,
+    `alter table orders add column if not exists tracking_url text`,
+    `alter table orders add column if not exists estimated_delivery date`,
+    `alter table orders add column if not exists archived boolean not null default false`,
 
     `create table if not exists order_tracking(
       id bigserial primary key,
@@ -147,7 +141,7 @@ const init = () => ready ??= (async () => {
       where delivery_status is null`,
 
     `insert into order_tracking(order_id,status,note)
-      select o.id, coalesce(o.delivery_status,'Order placed'),
+      select o.id,coalesce(o.delivery_status,'Order placed'),
       'Tracking history initialized'
       from orders o
       where not exists(
@@ -155,11 +149,22 @@ const init = () => ready ??= (async () => {
       )`
   ];
 
-  for (const statement of statements) {
-    await q(statement);
-  }
+  for (const statement of statements) await q(statement);
 
-  for (const product of SEED) {
+  const seed = [
+    [1,"Dot-grid Notebook",120,"Paper","#ffb703","Aa"],
+    [2,"Gel Pen Pack",80,"Writing","#2ec4b6","Pen"],
+    [3,"Desk Lamp",650,"Desk","#ff8fa3","Lux"],
+    [4,"Sticky Notes",60,"Paper","#c3f0ca","Note"],
+    [5,"Highlighter Set",150,"Writing","#ffd6a5","Hi"],
+    [6,"Laptop Stand",899,"Desk","#a0c4ff","Up"],
+    [7,"Cable Organiser",199,"Desk","#bdb2ff","Tidy"],
+    [8,"Zip Pencil Case",249,"Carry","#ffc6ff","Zip"],
+    [9,"Canvas Tote Bag",349,"Carry","#fdffb6","Tote"],
+    [10,"Weekly Planner",299,"Paper","#9bf6ff","7d"]
+  ];
+
+  for (const product of seed) {
     await q(
       `insert into products values($1,$2,$3,$4,$5,$6)
        on conflict do nothing`,
@@ -168,12 +173,11 @@ const init = () => ready ??= (async () => {
   }
 })();
 
-// SECURITY HELPERS
+/* SECURITY */
 
 const mac = value =>
   crypto.createHmac("sha256", SECRET)
-    .update(value)
-    .digest("base64url");
+    .update(value).digest("base64url");
 
 const sign = value => {
   const body = Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -182,19 +186,18 @@ const sign = value => {
 
 const verify = token => {
   try {
-    const [body, signature] = token.split(".");
+    const [body, signature] = String(token || "").split(".");
     if (!body || !signature) return null;
 
-    const expected = Buffer.from(mac(body));
-    const received = Buffer.from(signature);
+    const a = Buffer.from(mac(body));
+    const b = Buffer.from(signature);
 
-    if (
-      expected.length !== received.length ||
-      !crypto.timingSafeEqual(expected, received)
-    ) return null;
+    if (a.length !== b.length || !crypto.timingSafeEqual(a,b)) {
+      return null;
+    }
 
     const data = JSON.parse(
-      Buffer.from(body, "base64url").toString()
+      Buffer.from(body,"base64url").toString()
     );
 
     return data.exp > Date.now() ? data : null;
@@ -206,51 +209,67 @@ const verify = token => {
 const hash = password => {
   const salt = crypto.randomBytes(16).toString("hex");
   return salt + ":" +
-    crypto.scryptSync(password, salt, 64).toString("hex");
+    crypto.scryptSync(password,salt,64).toString("hex");
 };
 
-const same = (a, b) =>
-  crypto.timingSafeEqual(
-    crypto.createHash("sha256").update(String(a)).digest(),
-    crypto.createHash("sha256").update(String(b)).digest()
-  );
-
-const check = (password, stored) => {
+const check = (password,stored) => {
   try {
-    const [salt, key] = stored.split(":");
+    const [salt,key] = stored.split(":");
     if (!salt || !key) return false;
 
     return crypto.timingSafeEqual(
-      crypto.scryptSync(password, salt, 64),
-      Buffer.from(key, "hex")
+      crypto.scryptSync(password,salt,64),
+      Buffer.from(key,"hex")
     );
   } catch {
     return false;
   }
 };
 
-const cookie = (name, value, seconds) =>
+const same = (a,b) =>
+  crypto.timingSafeEqual(
+    crypto.createHash("sha256").update(String(a)).digest(),
+    crypto.createHash("sha256").update(String(b)).digest()
+  );
+
+const cookie = (name,value,seconds) =>
   `${name}=${value}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${seconds}`;
 
-const str = (value, max, min = 1) => {
+const str = (value,max,min=1) => {
   if (
     typeof value !== "string" ||
     value.trim().length < min ||
     value.length > max
-  ) throw E(400, "Invalid input");
+  ) throw E(400,"Invalid input");
 
   return value.trim();
 };
 
-const optionalText = (value, max) =>
-  String(value || "").trim().slice(0, max) || null;
+const optionalText = (value,max) =>
+  String(value || "").trim().slice(0,max) || null;
 
 const UTR = value => {
   if (!/^\d{12}$/.test(String(value))) {
-    throw E(400, "UTR must be 12 digits");
+    throw E(400,"UTR must be 12 digits");
   }
   return String(value);
 };
+
+const validEmail = value => {
+  const email = String(value || "").trim().toLowerCase();
+
+  if (
+    email.length > 254 ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+  ) throw E(400,"Enter a valid email address");
+
+  return email;
+};
+
+const codeHash = (userId,code) =>
+  crypto.createHash("sha256")
+    .update(userId + ":" + code + ":" + SECRET)
+    .digest("hex");
 
 async function limit(key) {
   const rows = await q(
@@ -260,149 +279,242 @@ async function limit(key) {
 
   const row = rows[0];
 
-  if (
-    row &&
-    row.n >= 5 &&
-    new Date(row.until) > new Date()
-  ) {
-    throw E(429, "Too many attempts. Try again in 15 minutes.");
+  if (row && row.n >= 5 && new Date(row.until) > new Date()) {
+    throw E(429,"Too many attempts. Try again in 15 minutes.");
   }
 }
 
 const fail = key => q(
   `insert into tries values($1,1,now()+interval '15 minutes')
    on conflict(k) do update
-   set n=case
-     when tries.until<now() then 1
-     else tries.n+1
-   end,
+   set n=case when tries.until<now() then 1 else tries.n+1 end,
    until=now()+interval '15 minutes'`,
   [key]
 );
 
-module.exports = async (req, res) => {
-  const send = (code, data, headers = []) => {
-    if (headers.length) res.setHeader("Set-Cookie", headers);
-    res.status(code).json(data);
+/* GMAIL */
+
+async function sendVerification(email,code) {
+  if (!MAIL_USER || !MAIL_APP_PASSWORD) {
+    throw E(503,"Email service is not configured. Contact the store owner.");
+  }
+
+  const transporter = nodemailer.createTransport({
+    service:"gmail",
+    auth:{
+      user:MAIL_USER,
+      pass:MAIL_APP_PASSWORD
+    }
+  });
+
+  await transporter.sendMail({
+    from:MAIL_FROM || `${SHOP} <${MAIL_USER}>`,
+    to:email,
+    subject:"Your NJ Shopping Cart verification code",
+    text:
+      `Your NJ Shopping Cart verification code is ${code}.\n\n` +
+      `This code expires in 10 minutes. Do not share it with anyone.`,
+    html:`
+      <div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;padding:28px;color:#202033">
+        <h2>NJ Shopping Cart</h2>
+        <p>Use this code to verify your email address.</p>
+        <div style="font-size:32px;font-weight:bold;letter-spacing:8px;padding:20px;background:#f2f2f7;border-radius:12px;text-align:center">
+          ${code}
+        </div>
+        <p>This code expires in <b>10 minutes</b>.</p>
+        <p style="color:#777;font-size:12px">If you did not request this code, you can ignore this email.</p>
+      </div>
+    `
+  });
+}
+
+async function issueCode(userId,email) {
+  const existing = await q(
+    `select email_code_sent
+     from users where id=$1`,
+    [userId]
+  );
+
+  if (
+    existing[0]?.email_code_sent &&
+    Date.now() - new Date(existing[0].email_code_sent).getTime() < 60000
+  ) {
+    throw E(429,"Please wait 60 seconds before requesting another code.");
+  }
+
+  const code = String(crypto.randomInt(100000,1000000));
+
+  await q(
+    `update users
+     set pending_email=$2,
+         email_code_hash=$3,
+         email_code_expires=now()+interval '10 minutes',
+         email_code_sent=now(),
+         email_code_attempts=0
+     where id=$1`,
+    [userId,email,codeHash(userId,code)]
+  );
+
+  try {
+    await sendVerification(email,code);
+  } catch (error) {
+    await q(
+      `update users
+       set email_code_hash=null,
+           email_code_expires=null
+       where id=$1`,
+      [userId]
+    );
+    console.error("Verification email delivery failed:",error.message);
+    throw E(503,"Could not send the verification email. Check the Gmail settings and try again.");
+  }
+}
+
+module.exports = async (req,res) => {
+  const send = (status,data,headers=[]) => {
+    if (headers.length) res.setHeader("Set-Cookie",headers);
+    res.status(status).json(data);
   };
 
   try {
     if (!SECRET || SECRET.length < 32) {
-      throw E(500, "Server not configured");
+      throw E(500,"Server not configured");
     }
 
     await init();
 
-    const url = new URL(req.url, "http://localhost");
+    const url = new URL(req.url,"http://localhost");
     const route = "/" + (
       url.searchParams.get("route") ||
-      url.pathname.replace(/^\/api\/?/, "")
+      url.pathname.replace(/^\/api\/?/,"")
     );
 
     const method = req.method;
-    const body =
-      req.body && typeof req.body === "object"
-        ? req.body
-        : {};
+    const body = req.body && typeof req.body === "object" ? req.body : {};
 
     if (
       method !== "GET" &&
       req.headers.origin &&
       new URL(req.headers.origin).host !== req.headers.host
-    ) {
-      throw E(403, "Bad origin");
-    }
+    ) throw E(403,"Bad origin");
 
     const cookies = Object.fromEntries(
       (req.headers.cookie || "")
         .split(";")
-        .map(item => item.trim().split("="))
-        .filter(item => item[0])
+        .map(x => x.trim().split("="))
+        .filter(x => x[0])
     );
 
     const session = verify(cookies.sess);
     const isAdmin = verify(cookies.adm)?.role === "admin";
 
     const me = () => {
-      if (!session) throw E(401, "Please login first");
+      if (!session) throw E(401,"Please login first");
       return session.sub;
     };
 
     const admin = () => {
-      if (!isAdmin) throw E(403, "Owner only");
+      if (!isAdmin) throw E(403,"Owner only");
+    };
+
+    const verifiedUser = async () => {
+      const id = me();
+      const rows = await q(
+        "select email_verified from users where id=$1",
+        [id]
+      );
+
+      if (!rows.length) throw E(401,"Account not found");
+      if (!rows[0].email_verified) {
+        throw E(403,"Please verify your email address first.");
+      }
+
+      return id;
     };
 
     const ip = (req.headers["x-forwarded-for"] || "")
-      .split(",")[0]
-      .trim();
+      .split(",")[0].trim();
 
-    const R = method + " " + route.replace(/\/$/, "");
+    const R = method + " " + route.replace(/\/$/,"");
 
-    // PUBLIC STORE DATA
+    /* PUBLIC STORE */
 
     if (R === "GET /products") {
-      return send(200, await q("select * from products order by id"));
+      return send(200,await q("select * from products order by id"));
     }
 
     if (R === "GET /config") {
-      return send(200, { shop: SHOP, upi: UPI });
+      return send(200,{shop:SHOP,upi:UPI});
     }
 
-    // CUSTOMER SESSION
+    /* CUSTOMER DETAILS */
 
     if (R === "GET /me") {
-      if (!session) return send(200, { admin: isAdmin });
+      if (!session) return send(200,{admin:isAdmin});
 
       const rows = await q(
-        "select id,name,wallet from users where id=$1",
+        `select id,name,wallet,email,email_verified,pending_email
+         from users where id=$1`,
         [session.sub]
       );
 
       const user = rows[0];
+      if (!user) return send(200,{admin:isAdmin});
 
-      if (!user) return send(200, { admin: isAdmin });
-
-      return send(200, {
-        id: user.name,
-        name: user.name,
-        wallet: user.wallet,
-        admin: isAdmin
+      return send(200,{
+        id:user.name,
+        name:user.name,
+        wallet:user.wallet,
+        email:user.email,
+        pending_email:user.pending_email,
+        email_verified:user.email_verified,
+        admin:isAdmin
       });
     }
 
-    // REGISTER
+    /* REGISTER */
 
     if (R === "POST /auth/register") {
-      const name = str(body.name, 60);
-      const phone = str(body.phone, 10, 10);
-      const password = str(body.password, 100, 8);
+      const name = str(body.name,60);
+      const phone = str(body.phone,10,10);
+      const password = str(body.password,100,8);
+      const email = validEmail(body.email);
 
       if (!/^\d{10}$/.test(phone)) {
-        throw E(400, "Phone must be 10 digits");
+        throw E(400,"Phone must be 10 digits");
       }
 
       const id = rid("USR-");
 
       await q(
-        `insert into users(id,name,phone,pw)
-         values($1,$2,$3,$4)`,
-        [id, name, phone, hash(password)]
-      );
+        `insert into users(id,name,phone,pw,email,email_verified)
+         values($1,$2,$3,$4,$5,false)`,
+        [id,name,phone,hash(password),email]
+      ).catch(error => {
+        if (error.code === "23505") {
+          throw E(409,"This email address is already registered.");
+        }
+        throw error;
+      });
 
-      return send(
-        200,
-        { id: name, name },
-        [cookie(
-          "sess",
-          sign({ sub: id, exp: Date.now() + 6048e5 }),
-          604800
-        )]
-      );
+      const headers = [cookie(
+        "sess",
+        sign({sub:id,exp:Date.now()+6048e5}),
+        604800
+      )];
+
+      await issueCode(id,email);
+
+      return send(200,{
+        id:name,
+        name,
+        email,
+        email_verified:false,
+        message:"Verification code sent to your email."
+      },headers);
     }
 
-    // LOGIN
-    // New login: name + phone + password.
-    // Old USR-... login is still supported for existing customers.
+    /* LOGIN */
 
     if (R === "POST /auth/login") {
       const password = String(body.password || "");
@@ -410,108 +522,217 @@ module.exports = async (req, res) => {
       let loginKey = "";
 
       if (body.name && body.phone) {
-        const name = str(body.name, 60);
-        const phone = str(body.phone, 10, 10);
+        const name = str(body.name,60);
+        const phone = str(body.phone,10,10);
 
         if (!/^\d{10}$/.test(phone)) {
-          throw E(400, "Phone must be 10 digits");
+          throw E(400,"Phone must be 10 digits");
         }
 
         loginKey = ip + ":" + name.toLowerCase() + ":" + phone;
-
         await limit(loginKey);
 
         const matches = await q(
-          `select id,name,pw
+          `select id,name,pw,email,email_verified
            from users
            where lower(name)=lower($1) and phone=$2
            order by created desc`,
-          [name, phone]
+          [name,phone]
         );
 
-        user = matches.find(row => check(password, row.pw)) || null;
+        user = matches.find(row => check(password,row.pw)) || null;
 
       } else if (body.id) {
-        const id = String(body.id).trim().toUpperCase().slice(0, 30);
-
+        const id = String(body.id).trim().toUpperCase().slice(0,30);
         loginKey = ip + ":" + id;
-
         await limit(loginKey);
 
         const matches = await q(
-          "select id,name,pw from users where id=$1",
+          "select id,name,pw,email,email_verified from users where id=$1",
           [id]
         );
 
-        if (matches[0] && check(password, matches[0].pw)) {
+        if (matches[0] && check(password,matches[0].pw)) {
           user = matches[0];
         }
       } else {
-        throw E(400, "Enter your name and phone number");
+        throw E(400,"Enter your name and phone number");
       }
 
       if (!user) {
         await fail(loginKey);
-        throw E(401, "Incorrect name, phone number or password");
+        throw E(401,"Incorrect name, phone number or password");
       }
 
-      await q("delete from tries where k=$1", [loginKey]);
+      await q("delete from tries where k=$1",[loginKey]);
 
-      return send(
-        200,
-        { id: user.name, name: user.name },
-        [cookie(
-          "sess",
-          sign({ sub: user.id, exp: Date.now() + 6048e5 }),
-          604800
-        )]
+      return send(200,{
+        id:user.name,
+        name:user.name,
+        email:user.email,
+        email_verified:user.email_verified
+      },[cookie(
+        "sess",
+        sign({sub:user.id,exp:Date.now()+6048e5}),
+        604800
+      )]);
+    }
+
+    /* EMAIL VERIFICATION — EXISTING AND NEW CUSTOMERS */
+
+    if (R === "POST /auth/email/start") {
+      const userId = me();
+      const email = validEmail(body.email);
+
+      const duplicate = await q(
+        `select id from users
+         where lower(email)=lower($1) and id<>$2`,
+        [email,userId]
       );
+
+      if (duplicate.length) {
+        throw E(409,"This email address is already linked to another account.");
+      }
+
+      const user = await q(
+        "select email,email_verified from users where id=$1",
+        [userId]
+      );
+
+      if (!user.length) throw E(404,"Account not found");
+
+      if (
+        user[0].email_verified &&
+        user[0].email === email
+      ) {
+        return send(200,{message:"Email is already verified."});
+      }
+
+      await issueCode(userId,email);
+
+      return send(200,{
+        message:"Verification code sent."
+      });
+    }
+
+    if (R === "POST /auth/email/resend") {
+      const userId = me();
+
+      const rows = await q(
+        "select pending_email from users where id=$1",
+        [userId]
+      );
+
+      if (!rows.length || !rows[0].pending_email) {
+        throw E(400,"Enter your email address first.");
+      }
+
+      await issueCode(userId,rows[0].pending_email);
+
+      return send(200,{message:"A new verification code has been sent."});
+    }
+
+    if (R === "POST /auth/email/verify") {
+      const userId = me();
+      const code = String(body.code || "").trim();
+
+      if (!/^\d{6}$/.test(code)) {
+        throw E(400,"Enter the 6-digit verification code.");
+      }
+
+      const rows = await q(
+        `select pending_email,email_code_hash,
+          email_code_expires,email_code_attempts
+         from users where id=$1`,
+        [userId]
+      );
+
+      const user = rows[0];
+
+      if (!user || !user.pending_email || !user.email_code_hash) {
+        throw E(400,"Request a verification code first.");
+      }
+
+      if (user.email_code_attempts >= 5) {
+        throw E(429,"Too many incorrect codes. Request a new code.");
+      }
+
+      if (
+        !user.email_code_expires ||
+        new Date(user.email_code_expires).getTime() < Date.now()
+      ) {
+        throw E(410,"Verification code expired. Request a new one.");
+      }
+
+      if (user.email_code_hash !== codeHash(userId,code)) {
+        await q(
+          `update users
+           set email_code_attempts=email_code_attempts+1
+           where id=$1`,
+          [userId]
+        );
+        throw E(400,"Incorrect verification code.");
+      }
+
+      await q(
+        `update users
+         set email=pending_email,
+             pending_email=null,
+             email_verified=true,
+             email_code_hash=null,
+             email_code_expires=null,
+             email_code_sent=null,
+             email_code_attempts=0
+         where id=$1`,
+        [userId]
+      );
+
+      return send(200,{
+        success:true,
+        email_verified:true,
+        message:"Your email address has been verified."
+      });
     }
 
     if (R === "POST /auth/logout") {
-      return send(200, {}, [
-        cookie("sess", "", 0),
-        cookie("adm", "", 0)
+      return send(200,{},[
+        cookie("sess","",0),
+        cookie("adm","",0)
       ]);
     }
 
-    // OWNER LOGIN
+    /* OWNER LOGIN */
 
     if (R === "POST /admin/login") {
       const key = ip + ":admin";
-
       await limit(key);
 
       if (
         !ADMIN_USER ||
         !ADMIN_PASSWORD ||
-        !(same(body.username, ADMIN_USER) & same(body.password, ADMIN_PASSWORD))
+        !(same(body.username,ADMIN_USER) & same(body.password,ADMIN_PASSWORD))
       ) {
         await fail(key);
-        throw E(401, "Wrong owner credentials");
+        throw E(401,"Wrong owner credentials");
       }
 
-      await q("delete from tries where k=$1", [key]);
+      await q("delete from tries where k=$1",[key]);
 
-      return send(
-        200,
-        {},
-        [cookie(
-          "adm",
-          sign({ role: "admin", exp: Date.now() + 72e5 }),
-          7200
-        )]
-      );
+      return send(200,{},[cookie(
+        "adm",
+        sign({role:"admin",exp:Date.now()+72e5}),
+        7200
+      )]);
     }
 
-    // CREATE ORDER
+    /* CREATE ORDER */
 
     if (R === "POST /orders") {
-      const userId = me();
+      const userId = await verifiedUser();
       const ids = Object.keys(body.items || {}).map(Number);
 
       if (!ids.length || ids.length > 50) {
-        throw E(400, "Cart is empty");
+        throw E(400,"Cart is empty");
       }
 
       const rows = await q(
@@ -530,29 +751,22 @@ module.exports = async (req, res) => {
           !Number.isInteger(quantity) ||
           quantity < 1 ||
           quantity > 99
-        ) {
-          throw E(400, "Invalid cart");
-        }
+        ) throw E(400,"Invalid cart");
 
         subtotal += product.price * quantity;
       }
 
-      const discount = body.coupon
-        ? Math.round(subtotal * 0.1)
-        : 0;
-
+      const discount = body.coupon ? Math.round(subtotal*0.1) : 0;
       const delivery = subtotal < 500 ? 40 : 0;
-      const total = subtotal - discount + delivery;
+      const total = subtotal-discount+delivery;
       const orderId = rid("ORD-");
       const items = JSON.stringify(body.items);
 
       if (body.method === "wallet") {
         const result = await q(
           `with w as (
-            update users
-            set wallet=wallet-$3
-            where id=$2 and wallet>=$3
-            returning id
+            update users set wallet=wallet-$3
+            where id=$2 and wallet>=$3 returning id
           )
           insert into orders(
             id,user_id,items,subtotal,discount,delivery,total,
@@ -560,30 +774,21 @@ module.exports = async (req, res) => {
           )
           select $1,$2,$4::jsonb,$5,$6,$7,$3,
             'wallet','paid','Payment verified'
-          from w
-          returning id`,
-          [
-            orderId,
-            userId,
-            total,
-            items,
-            subtotal,
-            discount,
-            delivery
-          ]
+          from w returning id`,
+          [orderId,userId,total,items,subtotal,discount,delivery]
         );
 
         if (!result.length) {
-          throw E(400, "Not enough deposit balance");
+          throw E(400,"Not enough deposit balance");
         }
 
         await q(
           `insert into order_tracking(order_id,status,note)
            values($1,$2,$3)`,
-          [orderId, "Payment verified", "Paid using store deposit balance"]
+          [orderId,"Payment verified","Paid using store deposit balance"]
         );
 
-        return send(200, { id: orderId, total });
+        return send(200,{id:orderId,total});
       }
 
       await q(
@@ -592,83 +797,70 @@ module.exports = async (req, res) => {
           method,status,delivery_status
         )
         values($1,$2,$3::jsonb,$4,$5,$6,$7,'upi','pending','Order placed')`,
-        [
-          orderId,
-          userId,
-          items,
-          subtotal,
-          discount,
-          delivery,
-          total
-        ]
+        [orderId,userId,items,subtotal,discount,delivery,total]
       );
 
       await q(
         `insert into order_tracking(order_id,status,note)
          values($1,$2,$3)`,
-        [orderId, "Order placed", "Your order has been received"]
+        [orderId,"Order placed","Your order has been received"]
       );
 
-      return send(200, { id: orderId, total });
+      return send(200,{id:orderId,total});
     }
 
-    // CUSTOMER SUBMITS UPI PAYMENT REFERENCE
+    /* UPI REFERENCE */
 
     if (R === "POST /orders/utr") {
       const result = await q(
-        `update orders
-         set utr=$1
+        `update orders set utr=$1
          where id=$2 and user_id=$3
          and status='pending' and utr is null
          returning id`,
-        [UTR(body.utr), str(body.id, 20), me()]
+        [UTR(body.utr),str(body.id,20),await verifiedUser()]
       ).catch(error => {
         if (error.code === "23505") {
-          throw E(409, "This UTR was already used");
+          throw E(409,"This UTR was already used");
         }
         throw error;
       });
 
-      if (!result.length) throw E(404, "Order not found");
-
-      return send(200, {});
+      if (!result.length) throw E(404,"Order not found");
+      return send(200,{});
     }
 
-    // CUSTOMER ORDERS + PRIVATE TRACKING TIMELINE
+    /* CUSTOMER ORDER HISTORY — ARCHIVED ORDERS REMAIN VISIBLE */
 
     if (R === "GET /orders") {
+      const userId = await verifiedUser();
+
       const orders = await q(
         `select
           o.id,o.total,o.method,o.status,o.created,
           o.delivery_status,o.courier,o.tracking_number,
-          o.tracking_url,o.estimated_delivery,
+          o.tracking_url,o.estimated_delivery,o.archived,
           coalesce((
             select json_agg(
               json_build_object(
-                'status',t.status,
-                'note',t.note,
-                'created',t.created
-              )
-              order by t.created asc
+                'status',t.status,'note',t.note,'created',t.created
+              ) order by t.created asc
             )
-            from order_tracking t
-            where t.order_id=o.id
+            from order_tracking t where t.order_id=o.id
           ),'[]'::json) as tracking_events
-        from orders o
-        where o.user_id=$1
-        order by o.created desc
-        limit 50`,
-        [me()]
+         from orders o
+         where o.user_id=$1
+         order by o.created desc limit 50`,
+        [userId]
       );
 
-      return send(200, orders);
+      return send(200,orders);
     }
 
-    // BOOKINGS
+    /* BOOKINGS */
 
     if (R === "POST /bookings") {
-      const userId = me();
-      const date = str(body.date, 10, 10);
+      const userId = await verifiedUser();
+      const date = str(body.date,10,10);
 
       const services = [
         "Bulk printing",
@@ -677,298 +869,245 @@ module.exports = async (req, res) => {
         "Store pickup slot"
       ];
 
-      const slots = [
-        "10:00-12:00",
-        "12:00-14:00",
-        "16:00-18:00"
-      ];
+      const slots = ["10:00-12:00","12:00-14:00","16:00-18:00"];
 
       if (
         !/^\d{4}-\d\d-\d\d$/.test(date) ||
-        date < new Date().toISOString().slice(0, 10)
-      ) {
-        throw E(400, "Pick a valid future date");
-      }
+        date < new Date().toISOString().slice(0,10)
+      ) throw E(400,"Pick a valid future date");
 
-      if (
-        !services.includes(body.service) ||
-        !slots.includes(body.slot)
-      ) {
-        throw E(400, "Invalid input");
+      if (!services.includes(body.service) || !slots.includes(body.slot)) {
+        throw E(400,"Invalid input");
       }
 
       await q(
         `insert into bookings(
           id,user_id,name,service,date,slot,notes,private
-        )
-        values($1,$2,$3,$4,$5,$6,$7,$8)`,
+        ) values($1,$2,$3,$4,$5,$6,$7,$8)`,
         [
-          rid("BK-"),
-          userId,
-          str(body.name, 60),
-          body.service,
-          date,
-          body.slot,
-          String(body.notes || "").slice(0, 300),
+          rid("BK-"),userId,str(body.name,60),body.service,
+          date,body.slot,String(body.notes || "").slice(0,300),
           !!body.private
         ]
       );
 
-      return send(200, {});
+      return send(200,{});
     }
 
     if (R === "GET /bookings") {
-      return send(
-        200,
-        await q(
-          `select id,service,date,slot,private,status
-           from bookings
-           where user_id=$1
-           order by created desc
-           limit 50`,
-          [me()]
-        )
-      );
+      return send(200,await q(
+        `select id,service,date,slot,private,status
+         from bookings where user_id=$1
+         order by created desc limit 50`,
+        [await verifiedUser()]
+      ));
     }
 
-    // DEPOSITS
+    /* DEPOSITS */
 
     if (R === "POST /deposits") {
+      const userId = await verifiedUser();
       const amount = Number(body.amount);
 
       if (
         !Number.isInteger(amount) ||
         amount < 10 ||
         amount > 50000
-      ) {
-        throw E(400, "Amount must be ₹10 to ₹50,000");
-      }
+      ) throw E(400,"Amount must be ₹10 to ₹50,000");
 
       await q(
         `insert into deposits(id,user_id,amount,utr)
          values($1,$2,$3,$4)`,
-        [rid("DEP-"), me(), amount, UTR(body.utr)]
+        [rid("DEP-"),userId,amount,UTR(body.utr)]
       ).catch(error => {
         if (error.code === "23505") {
-          throw E(409, "This UTR was already used");
+          throw E(409,"This UTR was already used");
         }
         throw error;
       });
 
-      return send(200, {});
+      return send(200,{});
     }
 
     if (R === "GET /deposits") {
-      return send(
-        200,
-        await q(
-          `select id,amount,status,created
-           from deposits
-           where user_id=$1
-           order by created desc
-           limit 50`,
-          [me()]
-        )
-      );
+      return send(200,await q(
+        `select id,amount,status,created
+         from deposits where user_id=$1
+         order by created desc limit 50`,
+        [await verifiedUser()]
+      ));
     }
 
-    // OWNER DASHBOARD DATA
+    /* OWNER DASHBOARD */
 
     if (R === "GET /admin/all") {
       admin();
 
-      const [orders, bookings, deposits, users, products] =
+      const [orders,bookings,deposits,users,products] =
         await Promise.all([
           q(
             `select
               o.id,o.user_id,u.name as customer_name,
               o.total,o.method,o.utr,o.status,o.created,
               o.delivery_status,o.courier,o.tracking_number,
-              o.tracking_url,o.estimated_delivery,
+              o.tracking_url,o.estimated_delivery,o.archived,
               coalesce((
                 select json_agg(
                   json_build_object(
-                    'status',t.status,
-                    'note',t.note,
-                    'created',t.created
-                  )
-                  order by t.created asc
+                    'status',t.status,'note',t.note,'created',t.created
+                  ) order by t.created asc
                 )
-                from order_tracking t
-                where t.order_id=o.id
+                from order_tracking t where t.order_id=o.id
               ),'[]'::json) as tracking_events
-            from orders o
-            left join users u on u.id=o.user_id
-            order by o.created desc
-            limit 200`
+             from orders o
+             left join users u on u.id=o.user_id
+             order by o.created desc limit 200`
           ),
-
           q(
             `select id,user_id,name,service,date,slot,
               notes,private,status
-             from bookings
-             order by created desc
-             limit 200`
+             from bookings order by created desc limit 200`
           ),
-
           q("select * from deposits order by created desc limit 200"),
-
           q(
-            `select id,name,phone,wallet
-             from users
-             order by created desc
-             limit 200`
+            `select id,name,phone,wallet,email,email_verified
+             from users order by created desc limit 200`
           ),
-
           q("select * from products order by id")
         ]);
 
-      return send(200, {
-        orders,
-        bookings,
-        deposits,
-        users,
-        products,
-        upi: UPI
+      return send(200,{orders,bookings,deposits,users,products,upi:UPI});
+    }
+
+    /* ARCHIVE / RESTORE ORDERS — NO PERMANENT DELETION */
+
+    if (R === "POST /admin/archive-order") {
+      admin();
+
+      const id = str(body.id,30);
+      const archived = body.archived === true;
+
+      const result = await q(
+        `update orders
+         set archived=$2
+         where id=$1
+         and ($2=true or archived=true)
+         and ($2=false or delivery_status='Delivered')
+         returning id`,
+        [id,archived]
+      );
+
+      if (!result.length) {
+        throw E(409,"Only delivered orders can be archived, or the order was not found.");
+      }
+
+      return send(200,{
+        success:true,
+        archived
       });
     }
 
-    // OWNER CONFIRMS OR REJECTS PAYMENT / BOOKINGS
+    /* CONFIRM / REJECT */
 
     if (R === "POST /admin/confirm") {
       admin();
 
-      const type = [
-        "orders",
-        "bookings",
-        "deposits"
-      ].includes(body.type)
-        ? body.type
-        : null;
+      const type = ["orders","bookings","deposits"].includes(body.type)
+        ? body.type : null;
 
-      const id = str(body.id, 20);
-
-      if (!type) throw E(400, "Invalid type");
+      const id = str(body.id,20);
+      if (!type) throw E(400,"Invalid type");
 
       let result;
 
       if (type === "deposits" && body.ok) {
         result = await q(
           `with d as (
-            update deposits
-            set status='credited'
+            update deposits set status='credited'
             where id=$1 and status='pending'
             returning user_id,amount
           )
-          update users
-          set wallet=users.wallet+d.amount
-          from d
-          where users.id=d.user_id
+          update users set wallet=users.wallet+d.amount
+          from d where users.id=d.user_id
           returning users.id`,
           [id]
         );
       } else {
         const nextStatus = body.ok
-          ? {
-              orders: "paid",
-              bookings: "confirmed"
-            }[type]
+          ? {orders:"paid",bookings:"confirmed"}[type]
           : "rejected";
 
         result = await q(
-          `update ${type}
-           set status=$2
+          `update ${type} set status=$2
            where id=$1 and status='pending'
            returning id`,
-          [id, nextStatus]
+          [id,nextStatus]
         );
       }
 
-      if (!result.length) {
-        throw E(409, "Already processed");
-      }
-
-      return send(200, {});
+      if (!result.length) throw E(409,"Already processed");
+      return send(200,{});
     }
 
-    // OWNER UPDATES ORDER DELIVERY TRACKING
+    /* DELIVERY TRACKING */
 
     if (R === "POST /admin/tracking") {
       admin();
 
-      const id = str(body.id, 30);
-      const status = str(body.delivery_status, 40);
+      const id = str(body.id,30);
+      const status = str(body.delivery_status,40);
 
       if (!DELIVERY_STATUSES.includes(status)) {
-        throw E(400, "Invalid delivery status");
+        throw E(400,"Invalid delivery status");
       }
 
-      const courier = optionalText(body.courier, 100);
-      const trackingNumber = optionalText(body.tracking_number, 100);
-      const trackingUrl = optionalText(body.tracking_url, 500);
-      const estimated = optionalText(body.estimated_delivery, 10);
-      const note = optionalText(body.note, 300);
+      const courier = optionalText(body.courier,100);
+      const trackingNumber = optionalText(body.tracking_number,100);
+      const trackingUrl = optionalText(body.tracking_url,500);
+      const estimated = optionalText(body.estimated_delivery,10);
+      const note = optionalText(body.note,300);
 
       if (trackingUrl) {
         try {
           const parsed = new URL(trackingUrl);
-          if (!["http:", "https:"].includes(parsed.protocol)) {
-            throw new Error("Invalid protocol");
-          }
+          if (!["http:","https:"].includes(parsed.protocol)) throw new Error();
         } catch {
-          throw E(400, "Tracking link must be a valid HTTP or HTTPS URL");
+          throw E(400,"Tracking link must be a valid HTTP or HTTPS URL");
         }
       }
 
       if (estimated && !/^\d{4}-\d{2}-\d{2}$/.test(estimated)) {
-        throw E(400, "Estimated delivery date must be YYYY-MM-DD");
+        throw E(400,"Estimated delivery date must be YYYY-MM-DD");
       }
 
       const updated = await q(
         `update orders
-         set delivery_status=$2,
-             courier=$3,
-             tracking_number=$4,
-             tracking_url=$5,
+         set delivery_status=$2,courier=$3,
+             tracking_number=$4,tracking_url=$5,
              estimated_delivery=$6::date
-         where id=$1
-         returning id`,
-        [
-          id,
-          status,
-          courier,
-          trackingNumber,
-          trackingUrl,
-          estimated
-        ]
+         where id=$1 returning id`,
+        [id,status,courier,trackingNumber,trackingUrl,estimated]
       );
 
-      if (!updated.length) {
-        throw E(404, "Order not found");
-      }
+      if (!updated.length) throw E(404,"Order not found");
 
       await q(
         `insert into order_tracking(order_id,status,note)
          values($1,$2,$3)`,
-        [
-          id,
-          status,
-          note || "Order tracking updated by the store"
-        ]
+        [id,status,note || "Order tracking updated by the store"]
       );
 
-      return send(200, { success: true });
+      return send(200,{success:true});
     }
 
-    // ADD PRODUCT
+    /* ADD PRODUCT */
 
     if (R === "POST /admin/product") {
       admin();
 
       const price = Number(body.price);
-
       if (!Number.isInteger(price) || price < 1) {
-        throw E(400, "Bad price");
+        throw E(400,"Bad price");
       }
 
       await q(
@@ -976,31 +1115,24 @@ module.exports = async (req, res) => {
          select coalesce(max(id),0)+1,$1,$2,$3,$4,$5
          from products`,
         [
-          str(body.name, 60),
+          str(body.name,60),
           price,
-          str(body.category, 30),
-          /^#[0-9a-f]{6}$/i.test(body.color)
-            ? body.color
-            : "#ffb703",
-          str(body.art || "New", 8)
+          str(body.category,30),
+          /^#[0-9a-f]{6}$/i.test(body.color) ? body.color : "#ffb703",
+          str(body.art || "New",8)
         ]
       );
 
-      return send(200, {});
+      return send(200,{});
     }
 
-    throw E(404, "Not found");
+    throw E(404,"Not found");
 
   } catch (error) {
     if (!error.code) console.error(error);
 
-    send(
-      error.code || 500,
-      {
-        error: error.code
-          ? error.message
-          : "Server error"
-      }
-    );
+    send(error.code || 500,{
+      error:error.code ? error.message : "Server error"
+    });
   }
 };
