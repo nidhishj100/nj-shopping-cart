@@ -1,1 +1,13 @@
-{"name":"nj-shopping-cart","private":true,"version":"1.0.0","dependencies":{"@neondatabase/serverless":"^1.0.0"},"engines":{"node":">=20"}}
+
+{
+  "name": "nj-shopping-cart",
+  "private": true,
+  "version": "1.0.0",
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.0",
+    "nodemailer": "^7.0.3"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
