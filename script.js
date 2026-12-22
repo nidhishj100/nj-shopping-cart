@@ -113,10 +113,16 @@ function loadCart() {
   return clean;
 }
 
-let toastTimer;
-
 function toast(msg) {
   const t = $("toast");
+  const dialog = $("dlg");
+
+  if (dialog && dialog.open) {
+    dialog.appendChild(t);
+  } else if (t.parentElement !== document.body) {
+    document.body.appendChild(t);
+  }
+
   t.textContent = msg;
   t.classList.add("show");
 
@@ -124,7 +130,7 @@ function toast(msg) {
 
   toastTimer = setTimeout(() => {
     t.classList.remove("show");
-  }, 2200);
+  }, 3500);
 }
 
 /* ---------- Cart Logic ---------- */
