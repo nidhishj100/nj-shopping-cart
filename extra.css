@@ -1540,3 +1540,193 @@ a {
     padding: 9px !important;
   }
 }
+
+/* =====================================================
+   NJ SHOPPING CART — PART 3
+   FINAL RESPONSIVE POLISH
+   ===================================================== */
+
+/* GLOBAL POLISH */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a,
+input,
+select {
+  font-family: inherit;
+}
+
+button {
+  transition: .2s ease;
+}
+
+::selection {
+  background: #dce8f8;
+  color: #142b50;
+}
+
+/* HEADER RESPONSIVENESS */
+@media (max-width: 900px) {
+  .nj-header {
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+
+  .nj-search-wrap {
+    order: 3;
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+
+  .nj-actions {
+    margin-left: auto;
+  }
+
+  .nj-main {
+    width: min(100% - 30px, 1200px);
+  }
+}
+
+/* HERO RESPONSIVENESS */
+@media (max-width: 700px) {
+  .nj-hero {
+    min-height: auto !important;
+    padding: 42px 23px !important;
+    border-radius: 20px !important;
+  }
+
+  .nj-hero-content {
+    max-width: 100%;
+  }
+
+  .nj-hero h1 {
+    font-size: clamp(35px, 10vw, 52px) !important;
+    line-height: 1.08 !important;
+  }
+
+  .nj-hero-visual {
+    min-height: 210px;
+    margin-top: 25px;
+  }
+
+  .nj-hero-symbol {
+    transform: scale(.8);
+  }
+
+  .nj-hero-bottom {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .nj-hero-actions {
+    flex-wrap: wrap;
+  }
+
+  .nj-shop-cta {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .nj-benefits {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 22px 0;
+  }
+
+  .nj-section-heading {
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .nj-toolbar {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  #chips {
+    max-width: 100%;
+    overflow-x: auto;
+    white-space: nowrap;
+    padding-bottom: 7px;
+  }
+
+  .nj-collection {
+    padding-top: 35px;
+  }
+
+  .nj-contact {
+    padding-top: 35px;
+  }
+}
+
+/* SMALL MOBILE */
+@media (max-width: 430px) {
+  .nj-header {
+    padding: 12px 14px !important;
+  }
+
+  .nj-brand-copy {
+    font-size: 13px;
+  }
+
+  .nj-logo-mark {
+    width: 39px;
+    height: 39px;
+  }
+
+  .nj-actions {
+    gap: 6px;
+  }
+
+  .nj-actions button {
+    padding: 8px !important;
+    font-size: 12px;
+  }
+
+  .nj-main {
+    width: calc(100% - 22px);
+  }
+
+  .nj-hero {
+    padding: 32px 18px !important;
+  }
+
+  .nj-benefits {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .nj-benefits > * {
+    min-width: 0;
+  }
+
+  .nj-section-heading h2 {
+    font-size: 25px;
+  }
+
+  .nj-contact-card {
+    padding: 15px;
+  }
+}
+
+/* ACCESSIBILITY */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid #e7a936 !important;
+  outline-offset: 3px;
+}
+
+/* REDUCE MOTION WHEN REQUESTED */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}
