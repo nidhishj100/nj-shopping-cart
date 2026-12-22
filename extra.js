@@ -352,59 +352,31 @@ async function account() {
   if (!ME.id) return authView();
   if (!ME.email_verified) return verificationView();
 
-  const [orders, deposits] = await Promise.all([
-    api("GET", "/orders"),
-    api("GET", "/deposits")
-  ]);
-
   show(`
     <div class="nj-account-head">
       <span class="nj-auth-kicker">MY ACCOUNT</span>
-      <h2>${esc(ME.name)}</h2>
+      <h2>${esc(ME.name || "Customer")}</h2>
       <span class="nj-verified-label">✓ Email verified</span>
     </div>
 
     <div class="nj-account-grid">
       <div class="nj-account-stat">
-        <span>Customer</span>
-        <strong>${esc(ME.name)}</strong>
+        <span>Full Name</span>
+        <strong>${esc(ME.name || "Not available")}</strong>
       </div>
       <div class="nj-account-stat">
-        <span>Deposit balance</span>
-        <strong>${money(ME.wallet)}</strong>
+        <span>Email Address</span>
+        <strong>${esc(ME.email || "Not available")}</strong>
+      </div>
+      <div class="nj-account-stat">
+        <span>Phone Number</span>
+        <strong>${esc(ME.phone || "Not available")}</strong>
       </div>
     </div>
 
-    <div class="nj-account-email">
-      <span>Email address</span>
-      <strong>${esc(ME.email || "")}</strong>
-    </div>
-
-    <form id="dp">
-      <h3>Add Deposit</h3>
-      <label>
-        Deposit amount (₹)
-        <input name="amount" type="number" min="10"
-          max="50000" required placeholder="Enter amount">
-      </label>
-      <button class="primary">Add Deposit via UPI</button>
-    </form>
-
-    <h3>My Orders & Delivery Tracking</h3>
-    ${
-      orders.map(trackingCard).join("") ||
-      '<p class="muted">You have not placed any orders yet.</p>'
-    }
-
-    <h3>My Deposits</h3>
-    ${
-      deposits.map(item => `
-        <p>${esc(item.id)} · ${money(item.amount)} ${tg(item.status)}</p>
-      `).join("") ||
-      '<p class="muted">No deposits yet.</p>'
-    }
-
-    <button class="ghost" id="lo" type="button">Logout</button>
+    <button class="nj-logout-button" id="lo" type="button">
+      ↪ Logout
+    </button>
   `);
 
   $("lo").onclick = guard(async () => {
@@ -413,19 +385,29 @@ async function account() {
     dlg.close();
     toast("Logged out");
   });
-
-  $("dp").onsubmit = guard(async event => {
-    event.preventDefault();
-
-    const amount = Number(new FormData(event.target).get("amount"));
-
-    payStep(amount, "Deposit " + ME.name, "Deposit", async utr => {
-      await api("POST", "/deposits", { amount, utr });
-      dlg.close();
-      toast("Deposit submitted for owner verification.");
-    });
-  });
 }
+
+/* MY ORDERS & DELIVERY TRACKING */
+
+async function ordersView() {
+  if (!requireVerified()) return;
+
+  const orders = await api("GET", "/orders");
+
+  show(`
+    <div class="nj-account-head">
+      <span class="nj-auth-kicker">YOUR PURCHASES</span>
+      <h2>My Orders & Delivery Tracking</h2>
+      <p class="muted">View your orders and follow their delivery status.</p>
+    </div>
+
+    ${
+      orders.map(trackingCard).join("") ||
+      '<p class="muted">You have not placed any orders yet.</p>'
+    }
+  `);
+}
+
 
 /* UPI PAYMENT */
 
