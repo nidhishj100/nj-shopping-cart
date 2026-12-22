@@ -730,6 +730,51 @@ if (R === "POST /orders") {
     paymentMethod = "Deposit balance";
     paymentStatus = "Paid";
 
+   } else if (body.method === "razorpay") {
+    if (!RAZORPAY_KEY_ID || !RAZORPAY_KEY_SECRET) {
+      throw E(500,"Razorpay is not configured");
+    }
+
+    const rpResponse = await fetch("https://api.razorpay.com/v1/orders", {
+      method: "POST",
+      headers: {
+        "Authorization": "Basic " + Buffer.from(
+          RAZORPAY_KEY_ID + ":" + RAZORPAY_KEY_SECRET
+        ).toString("base64"),
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        amount: Math.round(total * 100),
+        currency: "INR",
+        receipt: orderId
+      })
+    });
+
+    const rpOrder = await rpResponse.json();
+
+    if (!rpResponse.ok || !rpOrder.id) {
+      console.error("Razorpay order creation failed:",rpOrder);
+      throw E(502,"Unable to start online payment. Please try again.");
+    }
+
+    await q(
+      `insert into orders(
+        id,user_id,items,subtotal,discount,delivery,total,
+        method,status,delivery_status,razorpay_order_id
+      )
+      values($1,$2,$3::jsonb,$4,$5,$6,$7,'razorpay','pending','Order placed',$8)`,
+      [orderId,userId,items,subtotal,discount,delivery,total,rpOrder.id]
+    );
+
+    await q(
+      `insert into order_tracking(order_id,status,note)
+       values($1,$2,$3)`,
+      [orderId,"Order placed","Online payment initiated"]
+    );
+
+    paymentMethod = "Razorpay";
+    paymentStatus = "Awaiting payment";
+
   } else {
     await q(
       `insert into orders(
@@ -777,11 +822,25 @@ if (R === "POST /orders") {
     console.error("Order confirmation email failed:",error.message);
   }
 
-  return send(200,{
+   const responseData = {
     id: orderId,
     total,
     email_sent: emailSent
-  });
+  };
+
+  if (body.method === "razorpay") {
+    const saved = await q(
+      "select razorpay_order_id from orders where id=$1 and user_id=$2",
+      [orderId,userId]
+    );
+
+    responseData.razorpay_order_id = saved[0].razorpay_order_id;
+    responseData.key_id = RAZORPAY_KEY_ID;
+    responseData.currency = "INR";
+    responseData.amount = Math.round(total * 100);
+  }
+
+  return send(200,responseData);
 }
 
 
