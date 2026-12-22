@@ -933,38 +933,12 @@ if (R === "POST /orders") {
   }
 
   // Send confirmation email without interrupting a successful order.
-  let emailSent = false;
-
-  try {
-    const customerRows = await q(
-      "select name,email,email_verified from users where id=$1",
-      [userId]
-    );
-
-    const customer = customerRows[0];
-
-    if (customer && customer.email && customer.email_verified) {
-      await sendOrderConfirmationEmail(customer.email,{
-        customer_name: customer.name,
-        order_id: orderId,
-        items: orderItems,
-        total,
-        method: paymentMethod,
-        payment_status: paymentStatus
-      });
-
-      emailSent = true;
-    }
-  } catch (error) {
-    console.error("Order confirmation email failed:",error.message);
-  }
-
-   const responseData = {
-    id: orderId,
-    total,
-    email_sent: emailSent
-  };
-
+const responseData = {
+  id: orderId,
+  total,
+  email_sent: false
+};
+  
   if (body.method === "razorpay") {
     const saved = await q(
       "select razorpay_order_id from orders where id=$1 and user_id=$2",
