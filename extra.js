@@ -124,34 +124,46 @@ async function refresh() {
 /* AUTHENTICATION */
 
 function authView(title = "Welcome to NJ Shopping Cart") {
-  show(`
-    <div class="nj-auth">
-      <div class="nj-auth-intro">
-        <div class="nj-auth-mark">NJ</div>
-        <h2>${esc(title)}</h2>
-        <p class="muted">Your shopping experience starts here.</p>
-        <div class="nj-login-offer">
-  <span>EXCLUSIVE SHOPPING OFFER</span>
-  <strong>10% OFF</strong>
-  <p>Use coupon code <b>STUDENT10</b> at checkout.</p>
-</div>
-      </div>
+  function renderAuthMode(mode) {
+    const isSignup = mode === "signup";
 
-      <div class="nj-auth-grid">
+    show(`
+      <div class="nj-auth">
+        <div class="nj-auth-intro">
+          <div class="nj-auth-mark">NJ</div>
+          <h2>${esc(title)}</h2>
+          <p class="muted">Your shopping experience starts here.</p>
+          <div class="nj-login-offer">
+            <span>EXCLUSIVE SHOPPING OFFER</span>
+            <strong>10% OFF</strong>
+            <p>Use coupon code <b>STUDENT10</b> at checkout.</p>
+          </div>
+        </div>
 
-        <section class="nj-auth-panel">
-          <span class="nj-auth-kicker">WELCOME BACK</span>
-          <h3>Customer Login</h3>
-          <p class="muted">Already have an account? Sign in below.</p>
+        <div class="nj-auth-switch">
+          <button type="button" class="nj-auth-tab ${!isSignup ? "active" : ""}" id="auth-login-tab">
+            <span>↪</span> Login
+            <small>Already a customer?</small>
+          </button>
+          <button type="button" class="nj-auth-tab ${isSignup ? "active" : ""}" id="auth-signup-tab">
+            <span>＋</span> New User?
+            <small>Create an account</small>
+          </button>
+        </div>
 
-          <form id="lg">
+        <section class="nj-auth-panel nj-auth-single">
+          <span class="nj-auth-kicker">${isSignup ? "JOIN NJ SHOPPING CART" : "WELCOME BACK"}</span>
+          <h3>${isSignup ? "Create Your Account" : "Customer Login"}</h3>
+          <p class="muted">${isSignup ? "Register once and start shopping." : "Sign in to continue shopping."}</p>
+
+          <form id="auth-form">
             <label>
               Full Name
               <input name="name" maxlength="60" autocomplete="name"
-                required placeholder="Your registered name">
+                required placeholder="${isSignup ? "Enter your full name" : "Your registered name"}">
             </label>
 
-            <label>Registered Phone Number</label>
+            <label>${isSignup ? "Phone Number" : "Registered Phone Number"}</label>
             <div class="nj-phone">
               <span>+91</span>
               <input name="phone" type="tel" inputmode="numeric"
@@ -159,93 +171,66 @@ function authView(title = "Welcome to NJ Shopping Cart") {
                 required placeholder="10-digit number">
             </div>
 
+            ${isSignup ? `
+              <label>
+                Gmail / Email Address
+                <input name="email" type="email" maxlength="254"
+                  autocomplete="email" required placeholder="you@example.com">
+              </label>
+            ` : ""}
+
             <label>
-              Password
+              ${isSignup ? "Create Password" : "Password"}
               <input name="password" type="password"
-                autocomplete="current-password" required
-                placeholder="Enter your password">
+                ${isSignup ? 'minlength="8" maxlength="100" autocomplete="new-password"' : 'autocomplete="current-password"'}
+                required placeholder="${isSignup ? "Minimum 8 characters" : "Enter your password"}">
             </label>
 
-            <button class="primary nj-auth-button" type="submit">Login to Account →</button>
+            <button class="primary nj-auth-button" type="submit">
+              ${isSignup ? "Create My Account →" : "Login to Account →"}
+            </button>
           </form>
         </section>
 
-        <section class="nj-auth-panel nj-signup-panel">
-          <span class="nj-auth-kicker">NEW CUSTOMER</span>
-          <h3>Create Account</h3>
-          <p class="muted">Join NJ Shopping Cart in a few steps.</p>
-
-          <form id="rg">
-            <label>
-              Full Name
-              <input name="name" maxlength="60" autocomplete="name"
-                required placeholder="Enter your full name">
-            </label>
-
-            <label>Phone Number</label>
-            <div class="nj-phone">
-              <span>+91</span>
-              <input name="phone" type="tel" inputmode="numeric"
-                pattern="[0-9]{10}" maxlength="10" autocomplete="tel-national"
-                required placeholder="10-digit number">
-            </div>
-
-            <label>
-              Gmail / Email Address
-              <input name="email" type="email" maxlength="254"
-                autocomplete="email" required placeholder="you@example.com">
-            </label>
-
-            <label>
-              Create Password
-              <input name="password" type="password" minlength="8"
-                maxlength="100" autocomplete="new-password"
-                required placeholder="Minimum 8 characters">
-            </label>
-
-            <button class="primary nj-auth-button" type="submit">Create My Account →</button>
-          </form>
-        </section>
-
+        <p class="nj-auth-foot">Secure customer access · NJ Shopping Cart</p>
       </div>
-      <p class="nj-auth-foot">Secure customer access · NJ Shopping Cart</p>
-    </div>
-  `);
+    `);
 
-  $("lg").onsubmit = guard(async event => {
-    event.preventDefault();
-    const values = Object.fromEntries(new FormData(event.target));
+    $("auth-login-tab").onclick = () => renderAuthMode("login");
+    $("auth-signup-tab").onclick = () => renderAuthMode("signup");
 
-    values.name = values.name.trim();
-    values.phone = values.phone.replace(/\D/g, "");
+    $("auth-form").onsubmit = guard(async event => {
+      event.preventDefault();
+      const values = Object.fromEntries(new FormData(event.target));
 
-    await api("POST", "/auth/login", values);
-    await refresh();
+      values.name = values.name.trim();
+      values.phone = values.phone.replace(/\D/g, "");
 
-    if (!ME.email_verified) {
-      verificationView();
-      toast("Please verify your email to continue.");
-    } else {
-      await account();
-      toast("Welcome back!");
-    }
-  });
+      if (isSignup) {
+        values.email = values.email.trim().toLowerCase();
 
-  $("rg").onsubmit = guard(async event => {
-    event.preventDefault();
-    const values = Object.fromEntries(new FormData(event.target));
+        await api("POST", "/auth/register", values);
+        await refresh();
+        verificationView();
+        toast("Your account is created. Check your email for the code.");
+      } else {
+        await api("POST", "/auth/login", values);
+        await refresh();
 
-    values.name = values.name.trim();
-    values.phone = values.phone.replace(/\D/g, "");
-    values.email = values.email.trim().toLowerCase();
+        if (!ME.email_verified) {
+          verificationView();
+          toast("Please verify your email to continue.");
+        } else {
+          await account();
+          toast("Welcome back!");
+        }
+      }
+    });
+  }
 
-    await api("POST", "/auth/register", values);
-    await refresh();
-
-    verificationView();
-    toast("Your account is created. Check your email for the code.");
-  });
+  renderAuthMode("login");
 }
+
 
 /* EMAIL VERIFICATION */
 
