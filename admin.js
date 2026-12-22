@@ -1,7 +1,7 @@
 
 "use strict";
 
-// NJ SHOPPING CART OWNER DASHBOARD
+/* NJ SHOPPING CART — OWNER COMMAND CENTER */
 
 var root = document.getElementById("root");
 var currentTab = "overview";
@@ -19,11 +19,8 @@ var DELIVERY_STATUSES = [
 function escapeHTML(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, function(c) {
     return {
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;"
+      "&": "&amp;", "<": "&lt;", ">": "&gt;",
+      '"': "&quot;", "'": "&#39;"
     }[c];
   });
 }
@@ -34,7 +31,6 @@ function money(value) {
 
 function notify(message) {
   var toast = document.getElementById("toast");
-
   if (!toast) {
     alert(message);
     return;
@@ -48,15 +44,11 @@ function notify(message) {
   }, 2800);
 }
 
-// BACKEND CONNECTION
-
 function api(method, route, body) {
   return fetch("/api/index?route=" + encodeURIComponent(route), {
     method: method,
     credentials: "same-origin",
-    headers: {
-      "Content-Type": "application/json"
-    },
+    headers: { "Content-Type": "application/json" },
     body: body ? JSON.stringify(body) : undefined
   }).then(function(response) {
     return response.text().then(function(text) {
@@ -77,7 +69,7 @@ function api(method, route, body) {
   });
 }
 
-// LOGIN PAGE
+/* LOGIN */
 
 function showLogin() {
   root.innerHTML =
@@ -86,22 +78,18 @@ function showLogin() {
       '<div class="eyebrow">PRIVATE ACCESS</div>' +
       '<h1>Welcome, Owner.</h1>' +
       '<p class="muted">Your store. Your control. Your command center.</p>' +
-
       '<form id="loginForm">' +
         '<div class="field">' +
           '<label>ADMIN USERNAME</label>' +
           '<input name="username" placeholder="Enter your username" required autocomplete="username">' +
         '</div>' +
-
         '<div class="field">' +
           '<label>ADMIN PASSWORD</label>' +
           '<input name="password" type="password" placeholder="Enter your password" required autocomplete="current-password">' +
         '</div>' +
-
         '<button class="primary" id="loginButton" type="submit">ENTER COMMAND CENTER →</button>' +
         '<div class="error" id="loginError"></div>' +
       '</form>' +
-
       '<p class="muted" style="font-size:11px;margin-top:25px">NJ SHOPPING CART · SECURE OWNER ACCESS</p>' +
     '</section>';
 
@@ -124,7 +112,6 @@ function showLogin() {
 
       notify("Welcome back, Owner!");
       await loadDashboard();
-
     } catch (e) {
       error.textContent = e.message;
       button.disabled = false;
@@ -133,7 +120,7 @@ function showLogin() {
   };
 }
 
-// TABLE GENERATOR
+/* TABLES */
 
 function makeTable(headers, rows) {
   var html = "<table><thead><tr>";
@@ -150,11 +137,9 @@ function makeTable(headers, rows) {
 
   rows.forEach(function(row) {
     html += "<tr>";
-
     row.forEach(function(cell) {
       html += "<td>" + cell + "</td>";
     });
-
     html += "</tr>";
   });
 
@@ -174,7 +159,23 @@ function actionButtons(type, item) {
     escapeHTML(type) + "|" + escapeHTML(item.id) + '|0">Reject</button>';
 }
 
-// TRACKING HELPERS
+/* ORDER ARCHIVE ACTIONS */
+
+function archiveButton(order) {
+  if (order.delivery_status !== "Delivered") return "";
+
+  return '<button class="sm" style="background:#e9e4ff" ' +
+    'data-archive="' + escapeHTML(order.id) + '">' +
+    'Archive Order</button>';
+}
+
+function restoreButton(order) {
+  return '<button class="sm" style="background:#b7f0c8" ' +
+    'data-restore="' + escapeHTML(order.id) + '">' +
+    'Restore Order</button>';
+}
+
+/* TRACKING */
 
 function getTrackingEvents(order) {
   var events = order.tracking_events || [];
@@ -218,91 +219,62 @@ function trackingEditor(order) {
     : '<p class="muted">No tracking updates yet.</p>';
 
   return (
-    '<article class="tracking-card" style="' +
-      'border:1px solid var(--line, #ddd);' +
-      'border-radius:14px;' +
-      'padding:16px;' +
-      'margin:16px 0;' +
-    '">' +
-
-      '<h3 style="margin-top:0">' +
-        escapeHTML(order.id) +
-      '</h3>' +
-
-      '<p class="muted">' +
-        'Customer: <strong>' +
+    '<article class="tracking-card" style="border:1px solid var(--line,#ddd);border-radius:14px;padding:16px;margin:16px 0">' +
+      '<h3 style="margin-top:0">' + escapeHTML(order.id) + '</h3>' +
+      '<p class="muted">Customer: <strong>' +
         escapeHTML(order.customer_name || order.user_name || order.user_id) +
-        '</strong>' +
-        ' · Amount: <strong>' + money(order.total) + '</strong>' +
-      '</p>' +
+        '</strong> · Amount: <strong>' + money(order.total) + '</strong></p>' +
 
       '<form class="trackingForm" data-order-id="' + escapeHTML(order.id) + '">' +
+        '<div class="field"><label>DELIVERY STATUS</label>' +
+          '<select name="delivery_status" required>' + options + '</select></div>' +
 
-        '<div class="field">' +
-          '<label>DELIVERY STATUS</label>' +
-          '<select name="delivery_status" required>' +
-            options +
-          '</select>' +
-        '</div>' +
-
-        '<div class="field">' +
-          '<label>COURIER NAME</label>' +
+        '<div class="field"><label>COURIER NAME</label>' +
           '<input name="courier" maxlength="100" value="' +
-            escapeHTML(order.courier || "") +
-            '" placeholder="e.g. India Post, DTDC, Delhivery">' +
-        '</div>' +
+          escapeHTML(order.courier || "") +
+          '" placeholder="India Post, DTDC, Delhivery"></div>' +
 
-        '<div class="field">' +
-          '<label>TRACKING NUMBER</label>' +
+        '<div class="field"><label>TRACKING NUMBER</label>' +
           '<input name="tracking_number" maxlength="100" value="' +
-            escapeHTML(order.tracking_number || "") +
-            '" placeholder="Enter tracking number">' +
-        '</div>' +
+          escapeHTML(order.tracking_number || "") +
+          '" placeholder="Enter tracking number"></div>' +
 
-        '<div class="field">' +
-          '<label>TRACKING WEBSITE URL</label>' +
+        '<div class="field"><label>TRACKING WEBSITE URL</label>' +
           '<input name="tracking_url" type="url" maxlength="500" value="' +
-            escapeHTML(order.tracking_url || "") +
-            '" placeholder="https://courier-tracking-link...">' +
-        '</div>' +
+          escapeHTML(order.tracking_url || "") +
+          '" placeholder="https://..."></div>' +
 
-        '<div class="field">' +
-          '<label>ESTIMATED DELIVERY DATE</label>' +
+        '<div class="field"><label>ESTIMATED DELIVERY DATE</label>' +
           '<input name="estimated_delivery" type="date" value="' +
-            escapeHTML(dateOnly(order.estimated_delivery)) +
-            '">' +
-        '</div>' +
+          escapeHTML(dateOnly(order.estimated_delivery)) + '"></div>' +
 
-        '<div class="field">' +
-          '<label>UPDATE NOTE FOR CUSTOMER</label>' +
-          '<input name="note" maxlength="300" placeholder="e.g. Parcel handed over to courier">' +
-        '</div>' +
+        '<div class="field"><label>UPDATE NOTE FOR CUSTOMER</label>' +
+          '<input name="note" maxlength="300" placeholder="Delivery update note"></div>' +
 
         '<button class="primary" type="submit">SAVE TRACKING UPDATE</button>' +
-
       '</form>' +
 
       '<details style="margin-top:14px">' +
-        '<summary style="cursor:pointer;font-weight:700">' +
-          'Tracking History (' + events.length + ')' +
-        '</summary>' +
+        '<summary style="cursor:pointer;font-weight:700">Tracking History (' +
+        events.length + ')</summary>' +
         '<div style="margin-top:10px">' + history + '</div>' +
       '</details>' +
-
     '</article>'
   );
 }
 
-// BUILD DASHBOARD
+/* DASHBOARD SECTIONS */
 
 function buildSections(data) {
-  var orders = data.orders || [];
+  var allOrders = data.orders || [];
+  var orders = allOrders.filter(function(o) { return !o.archived; });
+  var archived = allOrders.filter(function(o) { return o.archived; });
   var bookings = data.bookings || [];
   var deposits = data.deposits || [];
   var users = data.users || [];
   var products = data.products || [];
 
-  var revenue = orders.reduce(function(total, order) {
+  var revenue = allOrders.reduce(function(total, order) {
     return order.status === "paid"
       ? total + Number(order.total || 0)
       : total;
@@ -310,43 +282,31 @@ function buildSections(data) {
 
   var sections = {};
 
-  // OVERVIEW
-
   sections.overview =
     '<h2>Store Overview</h2>' +
     '<p class="muted">A live snapshot of your shopping cart.</p>' +
-
     '<div class="stats">' +
       '<div class="stat"><span>Verified Revenue</span><strong>' + money(revenue) + '</strong></div>' +
-      '<div class="stat"><span>Total Orders</span><strong>' + orders.length + '</strong></div>' +
+      '<div class="stat"><span>Total Orders</span><strong>' + allOrders.length + '</strong></div>' +
+      '<div class="stat"><span>Active Orders</span><strong>' + orders.length + '</strong></div>' +
+      '<div class="stat"><span>Archived Orders</span><strong>' + archived.length + '</strong></div>' +
       '<div class="stat"><span>Bookings</span><strong>' + bookings.length + '</strong></div>' +
       '<div class="stat"><span>Customers</span><strong>' + users.length + '</strong></div>' +
     '</div>' +
-
     '<h3>Pending Actions</h3>' +
     '<p class="muted">' +
-      orders.filter(function(o) {
-        return o.status === "pending" && o.utr;
-      }).length +
+      orders.filter(function(o) { return o.status === "pending" && o.utr; }).length +
       ' orders awaiting verification · ' +
-      deposits.filter(function(o) {
-        return o.status === "pending";
-      }).length +
+      deposits.filter(function(o) { return o.status === "pending"; }).length +
       ' deposits awaiting verification · ' +
-      bookings.filter(function(o) {
-        return o.status === "pending";
-      }).length +
-      ' bookings awaiting review.' +
-    '</p>';
-
-  // ORDERS AND TRACKING
+      bookings.filter(function(o) { return o.status === "pending"; }).length +
+      ' bookings awaiting review.</p>';
 
   sections.orders =
     '<h2>Orders & Delivery Tracking</h2>' +
-    '<p class="muted">Payment status and delivery status are managed separately.</p>' +
-
+    '<p class="muted">Manage payments, delivery and completed orders here.</p>' +
     makeTable(
-      ["Order ID", "Customer", "Amount", "UTR / Method", "Payment Status", "Actions"],
+      ["Order ID", "Customer", "Amount", "UTR / Method", "Payment Status", "Delivery", "Actions"],
       orders.map(function(o) {
         return [
           escapeHTML(o.id),
@@ -354,22 +314,32 @@ function buildSections(data) {
           money(o.total),
           escapeHTML(o.utr || o.method),
           statusTag(o.status),
-          actionButtons("orders", o)
+          escapeHTML(o.delivery_status || "Order placed"),
+          actionButtons("orders", o) + archiveButton(o)
         ];
       })
     ) +
-
     '<h2 style="margin-top:30px">Manage Delivery</h2>' +
-    '<p class="muted">Update courier details and delivery progress for each order.</p>' +
+    '<p class="muted">Update courier details and delivery progress for active orders.</p>' +
+    (orders.map(trackingEditor).join("") ||
+      '<p class="muted">No active orders available.</p>');
 
-    (
-      orders.map(function(order) {
-        return trackingEditor(order);
-      }).join("") ||
-      '<p class="muted">No orders available.</p>'
+  sections.archived =
+    '<h2>Archived Orders</h2>' +
+    '<p class="muted">Completed orders are safely stored here. Restore an order whenever needed. No order is permanently deleted.</p>' +
+    makeTable(
+      ["Order ID", "Customer", "Amount", "Payment", "Delivery Status", "Actions"],
+      archived.map(function(o) {
+        return [
+          escapeHTML(o.id),
+          escapeHTML(o.customer_name || o.user_name || o.user_id),
+          money(o.total),
+          statusTag(o.status),
+          escapeHTML(o.delivery_status || "Delivered"),
+          restoreButton(o)
+        ];
+      })
     );
-
-  // BOOKINGS
 
   sections.bookings = makeTable(
     ["Booking ID", "Customer", "Service", "Date", "Notes", "Status", "Actions"],
@@ -386,8 +356,6 @@ function buildSections(data) {
     })
   );
 
-  // DEPOSITS
-
   sections.deposits = makeTable(
     ["Deposit ID", "Customer", "Amount", "UTR", "Status", "Actions"],
     deposits.map(function(o) {
@@ -402,26 +370,23 @@ function buildSections(data) {
     })
   );
 
-  // CUSTOMERS
-
   sections.customers = makeTable(
-    ["User ID (Customer Name)", "Internal Account ID", "Phone", "Wallet Balance"],
+    ["Customer Name", "Internal Account ID", "Phone", "Email", "Verified", "Wallet Balance"],
     users.map(function(u) {
       return [
         escapeHTML(u.name),
         escapeHTML(u.id),
         escapeHTML(u.phone),
+        escapeHTML(u.email || "Not added"),
+        u.email_verified ? "✓ Verified" : "Not verified",
         money(u.wallet)
       ];
     })
   );
 
-  // PRODUCTS
-
   sections.products =
     '<h2>Product Management</h2>' +
     '<p class="muted">Add a new product to your store.</p>' +
-
     '<form id="productForm" class="product-form">' +
       '<input name="name" placeholder="Product name" required>' +
       '<input name="price" type="number" min="1" placeholder="Price in ₹" required>' +
@@ -430,19 +395,12 @@ function buildSections(data) {
       '<input name="color" type="color" value="#ffb703">' +
       '<button class="primary" type="submit">+ ADD PRODUCT</button>' +
     '</form>' +
-
     makeTable(
       ["Product", "Category", "Price"],
       products.map(function(p) {
-        return [
-          escapeHTML(p.name),
-          escapeHTML(p.category),
-          money(p.price)
-        ];
+        return [escapeHTML(p.name), escapeHTML(p.category), money(p.price)];
       })
     );
-
-  // PAYMENTS
 
   sections.payments =
     '<h2>Payment Centre</h2>' +
@@ -455,24 +413,18 @@ function buildSections(data) {
   return sections;
 }
 
-// RENDER DASHBOARD
+/* DASHBOARD */
 
 async function loadDashboard() {
   root.innerHTML = '<p class="muted">Loading your command center...</p>';
 
   try {
     adminData = await api("GET", "admin/all");
-
     var sections = buildSections(adminData);
 
     var tabs = [
-      "overview",
-      "orders",
-      "bookings",
-      "deposits",
-      "customers",
-      "products",
-      "payments"
+      "overview", "orders", "archived", "bookings",
+      "deposits", "customers", "products", "payments"
     ];
 
     var html =
@@ -481,9 +433,7 @@ async function loadDashboard() {
         '<h1>Owner Command Center</h1>' +
         '<p class="muted">Manage your store from one place.</p></div>' +
         '<span class="pill">● OWNER ACCESS ACTIVE</span>' +
-      '</div>' +
-
-      '<nav class="nav">';
+      '</div><nav class="nav">';
 
     tabs.forEach(function(tab) {
       html += '<button data-tab="' + tab + '" class="' +
@@ -492,16 +442,12 @@ async function loadDashboard() {
         '</button>';
     });
 
-    html += '<button id="logoutButton" class="logout">Logout ↗</button>';
-    html += '</nav>';
-
+    html += '<button id="logoutButton" class="logout">Logout ↗</button></nav>';
     html += '<section class="content">' +
       (sections[currentTab] || sections.overview) +
       '</section>';
 
     root.innerHTML = html;
-
-    // TAB NAVIGATION
 
     root.querySelectorAll("[data-tab]").forEach(function(button) {
       button.onclick = function() {
@@ -509,8 +455,6 @@ async function loadDashboard() {
         loadDashboard();
       };
     });
-
-    // LOGOUT
 
     document.getElementById("logoutButton").onclick = async function() {
       try {
@@ -523,7 +467,61 @@ async function loadDashboard() {
       }
     };
 
-    // PRODUCT ADDITION
+    /* ARCHIVE ORDER */
+
+    root.querySelectorAll("[data-archive]").forEach(function(button) {
+      button.onclick = async function() {
+        var id = button.dataset.archive;
+
+        if (!confirm("Archive this delivered order? It will remain in order history and can be restored.")) {
+          return;
+        }
+
+        button.disabled = true;
+
+        try {
+          await api("POST", "admin/archive-order", {
+            id: id,
+            archived: true
+          });
+
+          notify("Order archived successfully.");
+          currentTab = "archived";
+          await loadDashboard();
+        } catch (error) {
+          notify(error.message);
+          button.disabled = false;
+        }
+      };
+    });
+
+    /* RESTORE ORDER */
+
+    root.querySelectorAll("[data-restore]").forEach(function(button) {
+      button.onclick = async function() {
+        var id = button.dataset.restore;
+
+        if (!confirm("Restore this order to Active Orders?")) return;
+
+        button.disabled = true;
+
+        try {
+          await api("POST", "admin/archive-order", {
+            id: id,
+            archived: false
+          });
+
+          notify("Order restored successfully.");
+          currentTab = "orders";
+          await loadDashboard();
+        } catch (error) {
+          notify(error.message);
+          button.disabled = false;
+        }
+      };
+    });
+
+    /* PRODUCT ADDITION */
 
     var productForm = document.getElementById("productForm");
 
@@ -531,9 +529,7 @@ async function loadDashboard() {
       productForm.onsubmit = async function(event) {
         event.preventDefault();
 
-        var form = new FormData(event.target);
-        var product = Object.fromEntries(form);
-
+        var product = Object.fromEntries(new FormData(event.target));
         product.price = Number(product.price);
 
         try {
@@ -546,38 +542,32 @@ async function loadDashboard() {
       };
     }
 
-    // SAVE TRACKING UPDATE
+    /* TRACKING UPDATE */
 
     root.querySelectorAll(".trackingForm").forEach(function(form) {
       form.onsubmit = async function(event) {
         event.preventDefault();
 
         var values = Object.fromEntries(new FormData(form));
-
         values.id = form.dataset.orderId;
 
         var button = form.querySelector('button[type="submit"]');
-
         button.disabled = true;
         button.textContent = "SAVING...";
 
         try {
           await api("POST", "admin/tracking", values);
-
           notify("Delivery tracking updated successfully!");
-
           await loadDashboard();
-
         } catch (error) {
           notify(error.message);
-
           button.disabled = false;
           button.textContent = "SAVE TRACKING UPDATE";
         }
       };
     });
 
-    // CONFIRM / REJECT ACTIONS
+    /* CONFIRM / REJECT */
 
     root.querySelectorAll("[data-action]").forEach(function(button) {
       button.onclick = async function() {
@@ -592,7 +582,6 @@ async function loadDashboard() {
 
           notify("Record updated.");
           await loadDashboard();
-
         } catch (e) {
           notify(e.message);
         }
@@ -609,7 +598,7 @@ async function loadDashboard() {
   }
 }
 
-// INITIALIZE
+/* INITIALIZE */
 
 showLogin();
 
