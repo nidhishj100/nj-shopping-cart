@@ -644,63 +644,137 @@ module.exports = async (req,res) => {
 
     /* CREATE ORDER */
 
-    if (R === "POST /orders") {
-      const userId = await verifiedUser();
-      const ids = Object.keys(body.items || {}).map(Number);
-      if (!ids.length || ids.length > 50) throw E(400,"Cart is empty");
+   
+/* CREATE ORDER */
 
-      const rows = await q("select id,price from products where id=any($1)",[ids]);
-      let subtotal = 0;
+if (R === "POST /orders") {
+  const userId = await verifiedUser();
+  const ids = Object.keys(body.items || {}).map(Number);
 
-      for (const id of ids) {
-        const product = rows.find(row => row.id === id);
-        const quantity = Number(body.items[id]);
-        if (!product || !Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
-          throw E(400,"Invalid cart");
-        }
-        subtotal += product.price * quantity;
-      }
+  if (!ids.length || ids.length > 50) {
+    throw E(400,"Cart is empty");
+  }
 
-      const discount = body.coupon ? Math.round(subtotal*0.1) : 0;
-      const delivery = subtotal < 500 ? 40 : 0;
-      const total = subtotal-discount+delivery;
-      const orderId = rid("ORD-");
-      const items = JSON.stringify(body.items);
+  const rows = await q(
+    "select id,name,price from products where id=any($1)",
+    [ids]
+  );
 
-      if (body.method === "wallet") {
-        const result = await q(
-          `with w as (
-            update users set wallet=wallet-$3 where id=$2 and wallet>=$3 returning id
-          )
-          insert into orders(id,user_id,items,subtotal,discount,delivery,total,method,status,delivery_status)
-          select $1,$2,$4::jsonb,$5,$6,$7,$3,'wallet','paid','Payment verified'
-          from w returning id`,
-          [orderId,userId,total,items,subtotal,discount,delivery]
-        );
+  let subtotal = 0;
+  const orderItems = [];
 
-        if (!result.length) throw E(400,"Not enough deposit balance");
+  for (const id of ids) {
+    const product = rows.find(row => row.id === id);
+    const quantity = Number(body.items[id]);
 
-        await q(
-          `insert into order_tracking(order_id,status,note)
-           values($1,$2,$3)`,
-          [orderId,"Payment verified","Paid using store deposit balance"]
-        );
-        return send(200,{id:orderId,total});
-      }
-
-      await q(
-        `insert into orders(id,user_id,items,subtotal,discount,delivery,total,method,status,delivery_status)
-         values($1,$2,$3::jsonb,$4,$5,$6,$7,'upi','pending','Order placed')`,
-        [orderId,userId,items,subtotal,discount,delivery,total]
-      );
-
-      await q(
-        `insert into order_tracking(order_id,status,note) values($1,$2,$3)`,
-        [orderId,"Order placed","Your order has been received"]
-      );
-
-      return send(200,{id:orderId,total});
+    if (!product || !Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
+      throw E(400,"Invalid cart");
     }
+
+    subtotal += product.price * quantity;
+
+    orderItems.push({
+      name: product.name,
+      price: product.price,
+      quantity
+    });
+  }
+
+  const discount = body.coupon ? Math.round(subtotal * 0.1) : 0;
+  const delivery = subtotal < 500 ? 40 : 0;
+  const total = subtotal - discount + delivery;
+  const orderId = rid("ORD-");
+  const items = JSON.stringify(body.items);
+
+  let paymentMethod;
+  let paymentStatus;
+
+  if (body.method === "wallet") {
+    const result = await q(
+      `with w as (
+        update users
+        set wallet=wallet-$3
+        where id=$2 and wallet>=$3
+        returning id
+      )
+      insert into orders(
+        id,user_id,items,subtotal,discount,delivery,total,
+        method,status,delivery_status
+      )
+      select $1,$2,$4::jsonb,$5,$6,$7,$3,
+        'wallet','paid','Payment verified'
+      from w
+      returning id`,
+      [orderId,userId,total,items,subtotal,discount,delivery]
+    );
+
+    if (!result.length) {
+      throw E(400,"Not enough deposit balance");
+    }
+
+    await q(
+      `insert into order_tracking(order_id,status,note)
+       values($1,$2,$3)`,
+      [orderId,"Payment verified","Paid using store deposit balance"]
+    );
+
+    paymentMethod = "Deposit balance";
+    paymentStatus = "Paid";
+
+  } else {
+    await q(
+      `insert into orders(
+        id,user_id,items,subtotal,discount,delivery,total,
+        method,status,delivery_status
+      )
+      values($1,$2,$3::jsonb,$4,$5,$6,$7,'upi','pending','Order placed')`,
+      [orderId,userId,items,subtotal,discount,delivery,total]
+    );
+
+    await q(
+      `insert into order_tracking(order_id,status,note)
+       values($1,$2,$3)`,
+      [orderId,"Order placed","Your order has been received"]
+    );
+
+    paymentMethod = "UPI";
+    paymentStatus = "Awaiting payment verification";
+  }
+
+  // Send confirmation email without interrupting a successful order.
+  let emailSent = false;
+
+  try {
+    const customerRows = await q(
+      "select name,email,email_verified from users where id=$1",
+      [userId]
+    );
+
+    const customer = customerRows[0];
+
+    if (customer && customer.email && customer.email_verified) {
+      await sendOrderConfirmationEmail(customer.email,{
+        customer_name: customer.name,
+        order_id: orderId,
+        items: orderItems,
+        total,
+        method: paymentMethod,
+        payment_status: paymentStatus
+      });
+
+      emailSent = true;
+    }
+  } catch (error) {
+    console.error("Order confirmation email failed:",error.message);
+  }
+
+  return send(200,{
+    id: orderId,
+    total,
+    email_sent: emailSent
+  });
+}
+
 
     /* UPI REFERENCE */
 
