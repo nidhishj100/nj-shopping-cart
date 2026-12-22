@@ -364,6 +364,78 @@ async function sendOrderConfirmationEmail(email, data) {
   });
 }
 
+/* SEND ORDER CONFIRMATION ONLY AFTER PAYMENT IS APPROVED */
+
+async function sendPaidOrderConfirmation(orderId) {
+  const rows = await q(
+    `select o.id,o.items,o.total,o.method,o.status,
+            o.confirmation_email_sent,
+            u.name,u.email,u.email_verified
+     from orders o
+     join users u on u.id=o.user_id
+     where o.id=$1`,
+    [orderId]
+  );
+
+  const order = rows[0];
+
+  if (!order || order.status !== "paid") {
+    return { sent: false, reason: "not_paid" };
+  }
+
+  if (order.confirmation_email_sent) {
+    return { sent: true, already_sent: true };
+  }
+
+  if (!order.email || !order.email_verified) {
+    return { sent: false, reason: "no_verified_email" };
+  }
+
+  let quantities = order.items;
+
+  if (typeof quantities === "string") {
+    quantities = JSON.parse(quantities);
+  }
+
+  const productIds = Object.keys(quantities || {}).map(Number);
+
+  const products = await q(
+    "select id,name,price from products where id=any($1)",
+    [productIds]
+  );
+
+  const items = productIds.map(id => {
+    const product = products.find(p => Number(p.id) === id);
+
+    return product
+      ? {
+          name: product.name,
+          price: Number(product.price),
+          quantity: Number(quantities[id])
+        }
+      : null;
+  }).filter(Boolean);
+
+  await sendOrderConfirmationEmail(order.email, {
+    customer_name: order.name,
+    order_id: order.id,
+    items,
+    total: order.total,
+    method:
+      order.method === "razorpay" ? "Razorpay" :
+      order.method === "upi" ? "UPI" :
+      "Deposit balance",
+    payment_status: "Paid"
+  });
+
+  await q(
+    "update orders set confirmation_email_sent=true where id=$1",
+    [orderId]
+  );
+
+  return { sent: true };
+}
+
 async function issueCode(userId,email) {
   const existing = await q("select email_code_sent from users where id=$1",[userId]);
 
